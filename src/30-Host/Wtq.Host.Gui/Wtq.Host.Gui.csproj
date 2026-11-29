@@ -13,8 +13,8 @@
 		<PackageReference Include="Radzen.Blazor" />
 	</ItemGroup>
 
-	<!-- Hot reload (Debug only), run "blazor-hmr" alongside the app. -->
-	<ItemGroup Condition=" '$(Configuration)' == 'Debug' ">
+	<!-- Hot reload, run "blazor-hmr" alongside the app. Turns itself off in Release builds. -->
+	<ItemGroup>
 		<PackageReference Include="BlazorHMR" />
 		<PackageReference Include="BlazorHMR.PhotinoX" />
 	</ItemGroup>

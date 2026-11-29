@@ -1,12 +1,10 @@
 using System.IO;
+using BlazorHMR.PhotinoX;
 using Microsoft.Extensions.DependencyInjection;
 using Photino.Blazor;
 using Radzen;
 using Wtq.Host.Base;
 using Wtq.Services;
-#if DEBUG
-using BlazorHMR.PhotinoX;
-#endif
 
 namespace Wtq.Host.Gui;
 
@@ -29,11 +27,8 @@ internal static class Program
 			.AddLogging()
 			.AddSingleton(platform);
 
-#if DEBUG
+		// App services, these are re-created on every hot reload (registered directly in Release builds).
 		appBuilder.UseHotReload(ConfigureServices);
-#else
-		ConfigureServices(appBuilder.Services);
-#endif
 
 		using var app = appBuilder.Build();
 
