@@ -2,7 +2,7 @@
 	<PropertyGroup>
 		<Version>2.2.0</Version>
 
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 
 		<!-- This shaves off some globalization-related libraries, that are not really necessary for this app, but do save some tens of MBs of memory. -->
@@ -16,7 +16,7 @@
 		<OutputPath>$(MSBuildThisFileDirectory)\..\_output\build\bin\$(MSBuildProjectName)</OutputPath>
 
 		<!-- Debug symbols -->
-		<DebugType>embedded</DebugType>
+		<DebugType>portable</DebugType>
 		<DebugSymbols>true</DebugSymbols>
 
 		<!-- We don't need compression on a local app -->
