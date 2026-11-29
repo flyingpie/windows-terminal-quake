@@ -1,0 +1,20 @@
+{
+	"version": 1,
+	"isRoot": true,
+	"tools": {
+		"csharpier": {
+			"version": "1.4.1",
+			"commands": [
+				"csharpier"
+			],
+			"rollForward": false
+		},
+		"blazorhmr.server": {
+			"version": "0.1.20",
+			"commands": [
+				"blazor-hmr"
+			],
+			"rollForward": false
+		}
+	}
+}

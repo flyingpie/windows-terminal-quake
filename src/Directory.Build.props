@@ -16,7 +16,7 @@
 		<OutputPath>$(MSBuildThisFileDirectory)\..\_output\build\bin\$(MSBuildProjectName)</OutputPath>
 
 		<!-- Debug symbols -->
-		<DebugType>embedded</DebugType>
+		<DebugType>portable</DebugType>
 		<DebugSymbols>true</DebugSymbols>
 
 		<!-- We don't need compression on a local app -->
