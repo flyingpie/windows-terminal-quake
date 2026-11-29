@@ -89,7 +89,7 @@ public sealed partial class Build
 			// App
 			DotNetPublish(_ => _
 				.SetConfiguration(Configuration)
-				.SetFramework("net10.0-windows")
+				.SetFramework("net11.0-windows")
 				.SetProject(Solution.Q30_Host.Wtq_Host_Windows)
 				.SetOutput(st)
 				.SetRuntime("win-x64")
@@ -98,7 +98,7 @@ public sealed partial class Build
 			// Gui
 			DotNetPublish(_ => _
 				.SetConfiguration(Configuration)
-				.SetFramework("net10.0")
+				.SetFramework("net11.0")
 				.SetProject(Solution.Q30_Host.Wtq_Host_Gui)
 				.SetOutput(st)
 				.SetRuntime("win-x64")
@@ -123,7 +123,7 @@ public sealed partial class Build
 			// App
 			DotNetPublish(_ => _
 				.SetConfiguration(Configuration)
-				.SetFramework("net10.0-windows")
+				.SetFramework("net11.0-windows")
 				.SetProject(Solution.Q30_Host.Wtq_Host_Windows)
 				.SetOutput(st)
 				.SetRuntime("win-x64")
@@ -132,7 +132,7 @@ public sealed partial class Build
 			// Gui
 			DotNetPublish(_ => _
 				.SetConfiguration(Configuration)
-				.SetFramework("net10.0")
+				.SetFramework("net11.0")
 				.SetProject(Solution.Q30_Host.Wtq_Host_Gui)
 				.SetOutput(st)
 				.SetRuntime("win-x64")
