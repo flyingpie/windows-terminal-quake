@@ -1,0 +1,19 @@
+{
+	"version": "2.2.0",
+	"description": "Turn any app into a Quake-style toggleable app.",
+	"homepage": "https://github.com/flyingpie/windows-terminal-quake",
+	"bin": "wtq.exe",
+	"shortcuts": [
+		[
+			"wtq.exe",
+			"WTQ - Windows Terminal Quake"
+		]
+	],
+	"checkver": "github",
+	"architecture": {
+		"64bit": {
+			"url": "https://github.com/flyingpie/windows-terminal-quake/releases/download/vNext/win-x64_self-contained.zip",
+			"hash": "10a27b7982261c553c90b4250ace4c84990d17876570060a8101e659f53ac9ac"
+		}
+	}
+}
