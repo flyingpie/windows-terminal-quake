@@ -33,11 +33,9 @@ public sealed class WtqService : WtqBackgroundService
 		_bus.OnEvent<WtqWindowFocusChangedEvent>(OnWindowFocusChangedEventAsync);
 	}
 
-	public override ValueTask DisposeAsync()
+	protected override void OnDispose()
 	{
 		_lock.Dispose();
-
-		return base.DisposeAsync();
 	}
 
 	// public override Task StartAsync(CancellationToken cancellationToken)

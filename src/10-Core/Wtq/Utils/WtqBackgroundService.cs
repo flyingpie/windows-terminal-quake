@@ -3,7 +3,7 @@ namespace Wtq.Utils;
 /// <summary>
 /// Implementation of <see cref="IHostedService"/>, with some additional lifecycle states, and logging+exception handling.
 /// </summary>
-public abstract class WtqBackgroundService : System.IAsyncDisposable, IHostedService
+public abstract class WtqBackgroundService : IDisposable, IHostedService
 {
 	private readonly ILogger _log;
 
@@ -65,13 +65,16 @@ public abstract class WtqBackgroundService : System.IAsyncDisposable, IHostedSer
 		}
 	}
 
-	public virtual async ValueTask DisposeAsync()
+	public void Dispose()
 	{
-		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) == 0) { }
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) == 0)
+		{
+			_ctsStopping.Dispose();
 
-		GC.SuppressFinalize(this);
+			OnDispose();
 
-		_ctsStopping.Dispose();
+			GC.SuppressFinalize(this);
+		}
 	}
 
 	protected virtual Task OnInitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -79,4 +82,6 @@ public abstract class WtqBackgroundService : System.IAsyncDisposable, IHostedSer
 	protected virtual Task OnStartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
 	protected virtual Task OnStopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+	protected virtual void OnDispose() { }
 }
