@@ -51,7 +51,7 @@ public class SharpHookHotkeyService : WtqBackgroundService
 		_hook = new SimpleGlobalHook();
 	}
 
-	protected override Task OnStartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken cancellationToken)
 	{
 		_hook.KeyReleased += (s, e) =>
 		{
@@ -89,14 +89,14 @@ public class SharpHookHotkeyService : WtqBackgroundService
 		return Task.CompletedTask;
 	}
 
-	protected override Task OnStopAsync(CancellationToken cancellationToken)
+	public override Task StopAsync(CancellationToken cancellationToken)
 	{
 		_hook.Stop();
 
 		return _hookTask!;
 	}
 
-	protected override void OnDispose()
+	public override void OnDispose()
 	{
 		_hook.Dispose();
 	}

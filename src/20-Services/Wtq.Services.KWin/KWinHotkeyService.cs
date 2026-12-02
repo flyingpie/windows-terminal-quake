@@ -46,7 +46,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 
 	public KWinHotkeyService(
 		IDBusConnection dbus,
-		IWtqDBusObject dbusObj,
+		WtqDBusObject dbusObj,
 		IOptionsMonitor<WtqOptions> opts,
 		IKWinClient kwinClient,
 		IWtqBus bus
@@ -55,7 +55,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		_kwinClient = Guard.Against.Null(kwinClient);
 		_opts = Guard.Against.Null(opts);
 		_dbus = Guard.Against.Null(dbus);
-		_dbusObj = Guard.Against.Null(dbusObj as WtqDBusObject); // TODO: Make nicer.
+		_dbusObj = Guard.Against.Null(dbusObj);
 		_bus = Guard.Against.Null(bus);
 
 		// Update registrations every time the settings file is reloaded.
@@ -119,7 +119,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		await _kwinComponent.CleanUpAsync().NoCtx();
 	}
 
-	protected override async Task OnStartAsync(CancellationToken cancellationToken)
+	public override async Task StartAsync(CancellationToken cancellationToken)
 	{
 		var kwinService = await _dbus.GetKWinServiceAsync().NoCtx();
 		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
@@ -138,7 +138,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		await RegisterAllAsync(cancellationToken);
 	}
 
-	protected override async Task OnStopAsync(CancellationToken cancellationToken)
+	public override async Task StopAsync(CancellationToken cancellationToken)
 	{
 		// Cleanup shortcuts (unless hotkey reset has been disabled).
 		await UnregisterAllAsync(cancellationToken).NoCtx();

@@ -14,14 +14,14 @@ internal sealed class WinFormsTrayIconService(
 
 	private TrayIcon? _icon;
 
-	protected override Task OnStartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken cancellationToken)
 	{
 		_icon = new TrayIcon(_lifetime, _bus, _platform, _trayIconUtil);
 
 		return Task.CompletedTask;
 	}
 
-	protected override void OnDispose()
+	public override void OnDispose()
 	{
 		_icon?.Dispose();
 	}

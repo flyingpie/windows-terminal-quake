@@ -22,7 +22,7 @@ public sealed class WtqFocusTracker : WtqBackgroundService
 		_windowService = Guard.Against.Null(windowService);
 	}
 
-	protected override Task OnStartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken cancellationToken)
 	{
 		_ = Task.Run(async () =>
 		{

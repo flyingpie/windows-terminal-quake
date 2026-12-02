@@ -215,7 +215,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 		return Task.CompletedTask;
 	}
 
-	protected override async Task OnInitAsync(CancellationToken cancellationToken)
+	public override async Task InitAsync(CancellationToken cancellationToken)
 	{
 		_log.LogInformation("Setting up WTQ DBus service");
 
@@ -248,7 +248,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 		});
 	}
 
-	protected override async Task OnStopAsync(CancellationToken cancellationToken)
+	public override async Task StopAsync(CancellationToken cancellationToken)
 	{
 		await _script!.DisposeAsync();
 	}

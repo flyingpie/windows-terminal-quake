@@ -20,7 +20,7 @@ public sealed class WtqTrayIconService(
 	private NotifyIcon? _icon;
 	private Thread? _thread;
 
-	protected override Task OnStartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken cancellationToken)
 	{
 		_thread = new Thread(ShowStatusIcon)
 		{
@@ -33,7 +33,7 @@ public sealed class WtqTrayIconService(
 		return Task.CompletedTask;
 	}
 
-	protected override void OnDispose()
+	public override void OnDispose()
 	{
 		_cts.Cancel();
 		_cts.Dispose();

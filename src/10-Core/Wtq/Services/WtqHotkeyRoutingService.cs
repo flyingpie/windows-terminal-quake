@@ -4,8 +4,6 @@ namespace Wtq.Services;
 /// Receives raw hotkey events from a platform-specific service, and converts them to more
 /// specific events, such as <see cref="WtqAppToggledEvent"/>.
 /// </summary>
-///
-/// - background service so it gets constructed on start
 public class WtqHotkeyRoutingService : WtqBackgroundService
 {
 	private readonly ILogger _log = Log.For<WtqHotkeyRoutingService>();

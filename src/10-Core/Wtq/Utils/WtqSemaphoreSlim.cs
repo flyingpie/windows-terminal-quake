@@ -30,6 +30,6 @@ public sealed class WtqSemaphoreSlim : IDisposable
 
 	public void Dispose()
 	{
-		_lock.Dispose();
+		// _lock.Dispose();
 	}
 }

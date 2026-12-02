@@ -71,7 +71,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IWtqAppRepo
 		return _apps.Values.FirstOrDefault();
 	}
 
-	protected override async Task OnStartAsync(CancellationToken cancellationToken)
+	public override async Task StartAsync(CancellationToken cancellationToken)
 	{
 		_log.LogInformation("Starting app repo, running initial scan of attachable apps");
 
@@ -93,7 +93,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IWtqAppRepo
 		);
 	}
 
-	protected override async Task OnStopAsync(CancellationToken cancellationToken)
+	public override async Task StopAsync(CancellationToken cancellationToken)
 	{
 		// When WTQ stops, reset all tracked apps.
 		foreach (var app in _apps)
