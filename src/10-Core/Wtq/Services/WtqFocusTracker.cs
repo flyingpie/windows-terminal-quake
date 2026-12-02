@@ -4,8 +4,6 @@ namespace Wtq.Services;
 /// Runs in the background, keeping track of what window has focus.<br/>
 /// Fires <see cref="WtqWindowFocusChangedEvent"/> events when focus changes from window to the next.
 /// </summary>
-///
-/// - background service to keep polling fg app
 public sealed class WtqFocusTracker : WtqBackgroundService
 {
 	private readonly IWtqBus _bus;

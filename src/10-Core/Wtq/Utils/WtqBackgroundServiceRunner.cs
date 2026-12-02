@@ -1,8 +1,7 @@
 namespace Wtq.Utils;
 
 public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService> services)
-	: IDisposable,
-		IHostedService
+	: IHostedService
 {
 	private readonly ILogger _log = Log.For<WtqBackgroundServiceRunner>();
 
@@ -10,24 +9,41 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
-		await Task.WhenAll(_services.Select(s => s.InitAsync(cancellationToken)));
+		// Initialize
+		await RunAsync("Init", (s, ct) => s.InitAsync(ct), cancellationToken);
 
-		await Task.WhenAll(_services.Select(s => s.StartAsync(cancellationToken)));
+		// Start
+		await RunAsync("Start", (s, ct) => s.StartAsync(ct), cancellationToken);
 	}
 
 	public async Task StopAsync(CancellationToken cancellationToken)
 	{
-		// await Task.WhenAll(_services.Select(s => s.StopAsync(cancellationToken)));
+		await RunAsync("Stop", (s, ct) => s.StopAsync(ct), cancellationToken);
+	}
 
+	private async Task RunAsync(
+		string phaseName,
+		Func<WtqBackgroundService, CancellationToken, Task> action,
+		CancellationToken cancellationToken
+	)
+	{
 		foreach (var service in _services)
 		{
-			_log.LogInformation("Stopping service '{Service}'", service);
+			_log.LogInformation(
+				"Running phase '{Phase}' for service '{Service}'",
+				phaseName,
+				service
+			);
+
 			try
 			{
 				var sw = Stopwatch.StartNew();
-				await service.StopAsync(cancellationToken);
+
+				await action(service, cancellationToken);
+
 				_log.LogInformation(
-					"Stopped service '{Service}', took {Elapsed}",
+					"Finished phase '{Phase}' for service '{Service}', took {Elapsed}",
+					phaseName,
 					service,
 					sw.Elapsed
 				);
@@ -36,19 +52,12 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 			{
 				_log.LogError(
 					ex,
-					"Error while attempting to stop service '{Service}': {Message}",
+					"Error running phase '{Phase}' for service 17kError while initializing service '{Service}': {Message}",
+					phaseName,
 					service,
 					ex.Message
 				);
 			}
 		}
-	}
-
-	public void Dispose()
-	{
-		// foreach (var s in _services)
-		// {
-		// 	s.Dispose();
-		// }
 	}
 }
