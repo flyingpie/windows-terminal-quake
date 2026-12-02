@@ -11,7 +11,7 @@ namespace Wtq.Services.KWin;
 /// TODO: DBus-only shortcut registration (we did get listening to key press events working, actual registration proved more difficult).
 /// TODO: Fetch known WTQ shortcut names, instead of the fixed index-based names.
 /// </summary>
-internal sealed class KWinHotkeyService : BackgroundService
+internal sealed class KWinHotkeyService : WtqBackgroundService
 {
 	/// <summary>
 	/// Hotkeys are registered as "shortcuts" in KWin, and they need at least an id, by which they're uniquely identified.<br/>
@@ -72,30 +72,6 @@ internal sealed class KWinHotkeyService : BackgroundService
 		);
 	}
 
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-	{
-		var kwinService = await _dbus.GetKWinServiceAsync().NoCtx();
-		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
-		_kwinComponent = kwinService.CreateComponent("/component/kwin");
-
-		_dbusObj.OnPressShortcut(
-			(arg) =>
-			{
-				_bus.Publish(new WtqHotkeyPressedEvent(arg));
-
-				return Task.CompletedTask;
-			}
-		);
-
-		// Register hotkeys on WTQ start.
-		await RegisterAllAsync(stoppingToken);
-
-		await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).NoThrowAwaitable();
-
-		// Cleanup shortcuts (unless hotkey reset has been disabled).
-		await UnregisterAllAsync(stoppingToken).NoCtx();
-	}
-
 	public async Task RegisterAllAsync(CancellationToken cancellationToken)
 	{
 		_log.LogInformation("Registering hotkeys");
@@ -141,6 +117,31 @@ internal sealed class KWinHotkeyService : BackgroundService
 
 		// Some GC-like flush.
 		await _kwinComponent.CleanUpAsync().NoCtx();
+	}
+
+	protected override async Task OnStartAsync(CancellationToken cancellationToken)
+	{
+		var kwinService = await _dbus.GetKWinServiceAsync().NoCtx();
+		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
+		_kwinComponent = kwinService.CreateComponent("/component/kwin");
+
+		_dbusObj.OnPressShortcut(
+			(arg) =>
+			{
+				_bus.Publish(new WtqHotkeyPressedEvent(arg));
+
+				return Task.CompletedTask;
+			}
+		);
+
+		// Register hotkeys on WTQ start.
+		await RegisterAllAsync(cancellationToken);
+	}
+
+	protected override async Task OnStopAsync(CancellationToken cancellationToken)
+	{
+		// Cleanup shortcuts (unless hotkey reset has been disabled).
+		await UnregisterAllAsync(cancellationToken).NoCtx();
 	}
 
 	private async Task RegisterGlobalHotkeysAsync(CancellationToken cancellationToken)

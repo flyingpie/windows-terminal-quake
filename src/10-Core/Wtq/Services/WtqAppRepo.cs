@@ -1,9 +1,10 @@
 namespace Wtq.Services;
 
 /// <inheritdoc cref="IWtqAppRepo"/>.
-public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
+public sealed class WtqAppRepo : WtqBackgroundService, IWtqAppRepo
 {
 	private readonly ILogger _log = Log.For<WtqAppRepo>();
+	private readonly CancellationTokenSource _cts = new();
 	private readonly WtqSemaphoreSlim _updateLock = new(1, 1);
 
 	private readonly IOptionsMonitor<WtqOptions> _opts;
@@ -31,15 +32,6 @@ public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
 
 		// Whenever the settings change, update the list of tracked apps.
 		opts.OnChange(o => _ = Task.Run(() => UpdateAppsAsync(allowStartNew: false)));
-	}
-
-	public override async Task StopAsync(CancellationToken cancellationToken)
-	{
-		// When WTQ stops, reset all tracked apps.
-		foreach (var app in _apps)
-		{
-			await app.Value.DisposeAsync().NoCtx();
-		}
 	}
 
 	/// <inheritdoc/>
@@ -79,7 +71,7 @@ public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
 		return _apps.Values.FirstOrDefault();
 	}
 
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+	protected override async Task OnStartAsync(CancellationToken cancellationToken)
 	{
 		_log.LogInformation("Starting app repo, running initial scan of attachable apps");
 
@@ -87,11 +79,26 @@ public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
 		// "StartApps": "OnWtqStart | OnHotkeyPress"
 		await UpdateAppsAsync(allowStartNew: true).NoCtx();
 
-		while (!stoppingToken.IsCancellationRequested)
-		{
-			await UpdateAppsAsync(allowStartNew: false);
+		_ = Task.Run(
+			async () =>
+			{
+				while (!_cts.IsCancellationRequested)
+				{
+					await UpdateAppsAsync(allowStartNew: false);
 
-			await Task.Delay(1_000, stoppingToken);
+					await Task.Delay(1_000, _cts.Token);
+				}
+			},
+			_cts.Token
+		);
+	}
+
+	protected override async Task OnStopAsync(CancellationToken cancellationToken)
+	{
+		// When WTQ stops, reset all tracked apps.
+		foreach (var app in _apps)
+		{
+			await app.Value.DisposeAsync().NoCtx();
 		}
 	}
 

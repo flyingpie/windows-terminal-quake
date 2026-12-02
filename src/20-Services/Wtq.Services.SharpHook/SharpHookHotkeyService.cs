@@ -10,7 +10,7 @@ namespace Wtq.Services.SharpHook;
 /// <summary>
 /// Uses SharpHook (https://github.com/TolikPylypchuk/SharpHook) to register hotkeys.
 /// </summary>
-public class SharpHookHotkeyService : BackgroundService
+public class SharpHookHotkeyService : WtqBackgroundService
 {
 	private readonly ILogger _log = Log.For<SharpHookHotkeyService>();
 
@@ -51,15 +51,7 @@ public class SharpHookHotkeyService : BackgroundService
 		_hook = new SimpleGlobalHook();
 	}
 
-	public override void Dispose()
-	{
-		_log.LogDebug("Disposing SharpHook");
-
-		_hook.Stop();
-		_hook.Dispose();
-	}
-
-	public override Task StartAsync(CancellationToken cancellationToken)
+	protected override Task OnStartAsync(CancellationToken cancellationToken)
 	{
 		_hook.KeyReleased += (s, e) =>
 		{
@@ -97,9 +89,16 @@ public class SharpHookHotkeyService : BackgroundService
 		return Task.CompletedTask;
 	}
 
-	protected override Task ExecuteAsync(CancellationToken stoppingToken)
+	protected override Task OnStopAsync(CancellationToken cancellationToken)
 	{
+		_hook.Stop();
+
 		return _hookTask!;
+	}
+
+	protected override void OnDispose()
+	{
+		_hook.Dispose();
 	}
 
 	/// <summary>

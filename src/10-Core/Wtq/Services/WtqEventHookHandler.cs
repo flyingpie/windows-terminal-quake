@@ -6,15 +6,18 @@ namespace Wtq.Services;
 /// <summary>
 /// Service that listens for events and sends them to any configured event hooks.
 /// </summary>
-public class WtqEventHookHandler(IOptionsMonitor<WtqOptions> opts, IWtqAppRepo appRepo, IWtqBus bus)
-	: BackgroundService
+public class WtqEventHookHandler : WtqBackgroundService
 {
-	private readonly IOptionsMonitor<WtqOptions> _opts = Guard.Against.Null(opts);
-	private readonly IWtqAppRepo _appRepo = Guard.Against.Null(appRepo);
-	private readonly IWtqBus _bus = Guard.Against.Null(bus);
+	private readonly IOptionsMonitor<WtqOptions> _opts;
+	private readonly IWtqAppRepo _appRepo;
+	private readonly IWtqBus _bus;
 
-	public override Task StartAsync(CancellationToken cancellationToken)
+	public WtqEventHookHandler(IOptionsMonitor<WtqOptions> opts, IWtqAppRepo appRepo, IWtqBus bus)
 	{
+		_opts = Guard.Against.Null(opts);
+		_appRepo = Guard.Against.Null(appRepo);
+		_bus = Guard.Against.Null(bus);
+
 		// Listen to all event types.
 		_bus.OnEvent<WtqEvent>(async ev =>
 		{
@@ -34,15 +37,7 @@ public class WtqEventHookHandler(IOptionsMonitor<WtqOptions> opts, IWtqAppRepo a
 			// Global event hooks (i.e. ones not necessarily related to an individual app).
 			await ExecuteEventHooksAsync(_opts.CurrentValue.EventHooks, ev);
 		});
-
-		return Task.CompletedTask;
 	}
-
-	/// <summary>
-	/// Doesn't do anything after event subscription.
-	/// </summary>
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken) =>
-		await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).NoThrowAwaitable();
 
 	/// <summary>
 	/// Takes a set of event hooks, and fires the ones that match the specified event.
