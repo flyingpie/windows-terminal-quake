@@ -7,29 +7,31 @@ namespace Wtq;
 
 public static class ServiceCollectionExtensions
 {
-	public static IServiceCollection AddHostedServiceSingleton<TImplementation>(
+	public static IServiceCollection AddWtqBackgroundService<TImplementation>(
 		this IServiceCollection services
 	)
-		where TImplementation : class, IHostedService
+		where TImplementation : WtqBackgroundService
 	{
 		Guard.Against.Null(services);
 
 		return services
 			.AddSingleton<TImplementation>()
-			.AddHostedService(p => p.GetRequiredService<TImplementation>());
+			.AddSingleton(p => (WtqBackgroundService)p.GetRequiredService<TImplementation>());
 	}
 
-	public static IServiceCollection AddHostedServiceSingleton<TService, TImplementation>(
+	public static IServiceCollection AddWtqBackgroundService<TService, TImplementation>(
 		this IServiceCollection services
 	)
-		where TImplementation : class, IHostedService, TService
+		where TImplementation : WtqBackgroundService, TService
 		where TService : class
 	{
 		Guard.Against.Null(services);
 
 		return services
 			.AddSingleton<TService, TImplementation>()
-			.AddHostedService(p => (TImplementation)p.GetRequiredService<TService>());
+			.AddSingleton<WtqBackgroundService>(p =>
+				(TImplementation)p.GetRequiredService<TService>()
+			);
 	}
 
 	public static IServiceCollection AddConfiguration(
@@ -65,11 +67,12 @@ public static class ServiceCollectionExtensions
 			.AddSingleton<IWtqWindowRectProvider, WtqWindowRectProvider>()
 			.AddSingleton<IWtqWindowResolver, WtqWindowResolver>()
 			.AddSingleton<TrayIconUtil>()
-			.AddHostedService<WtqEventHookHandler>()
-			.AddHostedService<WtqFocusTracker>()
-			.AddHostedService<WtqHotkeyRoutingService>()
-			.AddHostedService<WtqService>()
-			.AddHostedServiceSingleton<IWtqAppRepo, WtqAppRepo>();
+			.AddWtqBackgroundService<WtqEventHookHandler>()
+			.AddWtqBackgroundService<WtqFocusTracker>()
+			.AddWtqBackgroundService<WtqHotkeyRoutingService>()
+			.AddWtqBackgroundService<WtqService>()
+			.AddWtqBackgroundService<IWtqAppRepo, WtqAppRepo>()
+			.AddHostedService<WtqBackgroundServiceRunner>();
 	}
 
 	private static IConfiguration CreateConfigurationRoot(IPlatformService platform)

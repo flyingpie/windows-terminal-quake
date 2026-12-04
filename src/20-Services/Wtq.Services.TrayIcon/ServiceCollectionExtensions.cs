@@ -8,6 +8,6 @@ public static class ServiceCollectionExtensions
 	{
 		Guard.Against.Null(services);
 
-		return services.AddHostedService<WtqTrayIconService>();
+		return services.AddWtqBackgroundService<WtqTrayIconService>();
 	}
 }

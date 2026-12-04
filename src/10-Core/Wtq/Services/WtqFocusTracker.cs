@@ -4,59 +4,69 @@ namespace Wtq.Services;
 /// Runs in the background, keeping track of what window has focus.<br/>
 /// Fires <see cref="WtqWindowFocusChangedEvent"/> events when focus changes from window to the next.
 /// </summary>
-public sealed class WtqFocusTracker(IWtqBus bus, IWtqWindowService windowService)
-	: BackgroundService
+public sealed class WtqFocusTracker : WtqBackgroundService
 {
-	private readonly IWtqBus _bus = Guard.Against.Null(bus);
-	private readonly IWtqWindowService _windowService = Guard.Against.Null(windowService);
 	private readonly ILogger _log = Log.For<WtqFocusTracker>();
-
+	private readonly CancellationTokenSource _cts = new();
+	private readonly IWtqBus _bus;
+	private readonly IWtqWindowService _windowService;
 	private WtqWindow? _prev;
 
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+	public WtqFocusTracker(IWtqBus bus, IWtqWindowService windowService)
 	{
-		static bool IsWtqGui(WtqWindow? w) =>
-			w?.Name?.Equals("wtqgui", StringComparison.OrdinalIgnoreCase) ?? false;
+		_bus = Guard.Against.Null(bus);
+		_windowService = Guard.Against.Null(windowService);
+	}
 
-		while (!stoppingToken.IsCancellationRequested)
+	public override Task StartAsync(CancellationToken ct = default)
+	{
+		_ = Task.Run(async () =>
 		{
-			// Get current foreground window (could be null).
-			var curr = await _windowService.GetForegroundWindowAsync(stoppingToken).NoCtx();
+			static bool IsWtqGui(WtqWindow? w) =>
+				w?.Name?.Equals("wtqgui", StringComparison.OrdinalIgnoreCase) ?? false;
 
-			if (IsWtqGui(curr) && !IsWtqGui(_prev))
+			while (!_cts.IsCancellationRequested)
 			{
-				_log.LogInformation("Focus went to WTQ GUI, suspending hotkey handling");
-				_bus.Publish<WtqSuspendHotkeysEvent>();
+				// Get current foreground window (could be null).
+				var curr = await _windowService.GetForegroundWindowAsync(ct).NoCtx();
+
+				if (IsWtqGui(curr) && !IsWtqGui(_prev))
+				{
+					_log.LogInformation("Focus went to WTQ GUI, suspending hotkey handling");
+					_bus.Publish<WtqSuspendHotkeysEvent>();
+				}
+				else if (!IsWtqGui(curr) && IsWtqGui(_prev))
+				{
+					_log.LogInformation("Focus returned from WTQ GUI, resuming hotkey handling");
+					_bus.Publish<WtqResumeHotkeysEvent>();
+				}
+
+				// If the window that has focus now, is not the one that had focus last cycle, focus has changed.
+				// Note that both the past- and the future window can be null.
+				if (_prev != curr)
+				{
+					_log.LogDebug(
+						"Focus went from window '{LostFocus}' to window {GotFocus})",
+						_prev,
+						curr
+					);
+
+					bus.Publish(
+						new WtqWindowFocusChangedEvent()
+						{
+							GotFocusWindow = curr,
+							LostFocusWindow = _prev,
+						}
+					);
+				}
+
+				// Store for next cycle.
+				_prev = curr;
+
+				await Task.Delay(333, _cts.Token);
 			}
-			else if (!IsWtqGui(curr) && IsWtqGui(_prev))
-			{
-				_log.LogInformation("Focus returned from WTQ GUI, resuming hotkey handling");
-				_bus.Publish<WtqResumeHotkeysEvent>();
-			}
+		});
 
-			// If the window that has focus now, is not the one that had focus last cycle, focus has changed.
-			// Note that both the past- and the future window can be null.
-			if (_prev != curr)
-			{
-				_log.LogDebug(
-					"Focus went from window '{LostFocus}' to window {GotFocus})",
-					_prev,
-					curr
-				);
-
-				bus.Publish(
-					new WtqWindowFocusChangedEvent()
-					{
-						GotFocusWindow = curr,
-						LostFocusWindow = _prev,
-					}
-				);
-			}
-
-			// Store for next cycle.
-			_prev = curr;
-
-			await Task.Delay(333, stoppingToken);
-		}
+		return Task.CompletedTask;
 	}
 }

@@ -5,7 +5,7 @@ internal sealed class WinFormsTrayIconService(
 	IPlatformService platform,
 	IWtqBus bus,
 	TrayIconUtil trayIconUtil
-) : BackgroundService
+) : WtqBackgroundService, IDisposable
 {
 	private readonly IHostApplicationLifetime _lifetime = Guard.Against.Null(lifetime);
 	private readonly IPlatformService _platform = Guard.Against.Null(platform);
@@ -21,14 +21,8 @@ internal sealed class WinFormsTrayIconService(
 		return Task.CompletedTask;
 	}
 
-	public override void Dispose()
+	public void Dispose()
 	{
 		_icon?.Dispose();
 	}
-
-	/// <summary>
-	/// Doesn't do anything after setting up tray icon.
-	/// </summary>
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken) =>
-		await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).NoThrowAwaitable();
 }

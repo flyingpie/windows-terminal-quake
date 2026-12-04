@@ -8,7 +8,7 @@ public sealed class WtqTrayIconService(
 	IHostApplicationLifetime lifetime,
 	IPlatformService platform,
 	TrayIconUtil trayIconUtil
-) : BackgroundService
+) : WtqBackgroundService, IDisposable
 {
 	private readonly ILogger _log = Log.For<WtqTrayIconService>();
 	private readonly CancellationTokenSource _cts = new();
@@ -20,10 +20,7 @@ public sealed class WtqTrayIconService(
 	private NotifyIcon? _icon;
 	private Thread? _thread;
 
-	private static MenuItem CreateItem(string text, Action action, bool enabled = true) =>
-		new(text) { Click = (_, _) => action(), IsDisabled = !enabled };
-
-	public override Task StartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken ct = default)
 	{
 		_thread = new Thread(ShowStatusIcon)
 		{
@@ -36,18 +33,16 @@ public sealed class WtqTrayIconService(
 		return Task.CompletedTask;
 	}
 
-	public override void Dispose()
+	public void Dispose()
 	{
-		base.Dispose();
-
 		_cts.Cancel();
 		_cts.Dispose();
 		_thread!.Join(TimeSpan.FromSeconds(1));
 		_icon!.Dispose();
 	}
 
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken) =>
-		await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).NoThrowAwaitable();
+	private static MenuItem CreateItem(string text, Action action, bool enabled = true) =>
+		new(text) { Click = (_, _) => action(), IsDisabled = !enabled };
 
 	private void ShowStatusIcon()
 	{
