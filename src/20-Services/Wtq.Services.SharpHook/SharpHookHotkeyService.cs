@@ -89,7 +89,7 @@ public class SharpHookHotkeyService : WtqBackgroundService
 		return Task.CompletedTask;
 	}
 
-	public override Task StopAsync(CancellationToken cancellationToken)
+	public override Task StopAsync(CancellationToken ct = default)
 	{
 		_hook.Stop();
 

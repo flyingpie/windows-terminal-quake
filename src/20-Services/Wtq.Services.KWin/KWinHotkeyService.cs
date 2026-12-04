@@ -119,7 +119,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		await _kwinComponent.CleanUpAsync().NoCtx();
 	}
 
-	public override async Task StartAsync(CancellationToken cancellationToken)
+	public override async Task StartAsync(CancellationToken ct = default)
 	{
 		var kwinService = await _dbus.GetKWinServiceAsync().NoCtx();
 		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
@@ -135,13 +135,13 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		);
 
 		// Register hotkeys on WTQ start.
-		await RegisterAllAsync(cancellationToken);
+		await RegisterAllAsync(ct);
 	}
 
-	public override async Task StopAsync(CancellationToken cancellationToken)
+	public override async Task StopAsync(CancellationToken ct = default)
 	{
 		// Cleanup shortcuts (unless hotkey reset has been disabled).
-		await UnregisterAllAsync(cancellationToken).NoCtx();
+		await UnregisterAllAsync(ct);
 	}
 
 	private async Task RegisterGlobalHotkeysAsync(CancellationToken cancellationToken)

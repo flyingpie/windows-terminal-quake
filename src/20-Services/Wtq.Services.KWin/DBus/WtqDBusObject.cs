@@ -69,12 +69,12 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 	public Task<ResponseInfo> SendCommandAsync(
 		string commandType,
 		object? parameters,
-		CancellationToken cancellationToken
-	) => SendCommandAsync(new CommandInfo(commandType) { Params = parameters }, cancellationToken);
+		CancellationToken ct = default
+	) => SendCommandAsync(new CommandInfo(commandType) { Params = parameters }, ct);
 
 	public async Task<ResponseInfo> SendCommandAsync(
 		CommandInfo cmdInfo,
-		CancellationToken cancellationToken
+		CancellationToken ct = default
 	)
 	{
 		_log.LogTrace("{MethodName} command: {Command}", nameof(SendCommandAsync), cmdInfo);
@@ -96,7 +96,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 		try
 		{
 			return await waiter
-				.Task.WithCancellation(cancellationToken)
+				.Task.WithCancellation(ct)
 				.WithTimeout(
 					Debugger.IsAttached ? TimeSpan.FromMinutes(60) : TimeSpan.FromSeconds(1)
 				)
@@ -215,7 +215,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 		return Task.CompletedTask;
 	}
 
-	public override async Task InitAsync(CancellationToken cancellationToken)
+	public override async Task InitAsync(CancellationToken ct = default)
 	{
 		_log.LogInformation("Setting up WTQ DBus service");
 
@@ -248,7 +248,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 		});
 	}
 
-	public override async Task StopAsync(CancellationToken cancellationToken)
+	public override async Task StopAsync(CancellationToken ct = default)
 	{
 		await _script!.DisposeAsync();
 	}

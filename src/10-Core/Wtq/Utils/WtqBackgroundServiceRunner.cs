@@ -7,24 +7,24 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 
 	private readonly IEnumerable<WtqBackgroundService> _services = Guard.Against.Null(services);
 
-	public async Task StartAsync(CancellationToken cancellationToken)
+	public async Task StartAsync(CancellationToken ct = default)
 	{
 		// Initialize
-		await RunAsync("Init", (s, ct) => s.InitAsync(ct), cancellationToken);
+		await RunAsync("Init", (s, ct) => s.InitAsync(ct), ct);
 
 		// Start
-		await RunAsync("Start", (s, ct) => s.StartAsync(ct), cancellationToken);
+		await RunAsync("Start", (s, ct) => s.StartAsync(ct), ct);
 	}
 
-	public async Task StopAsync(CancellationToken cancellationToken)
+	public async Task StopAsync(CancellationToken ct = default)
 	{
-		await RunAsync("Stop", (s, ct) => s.StopAsync(ct), cancellationToken);
+		await RunAsync("Stop", (s, ct) => s.StopAsync(ct), ct);
 	}
 
 	private async Task RunAsync(
 		string phaseName,
 		Func<WtqBackgroundService, CancellationToken, Task> action,
-		CancellationToken cancellationToken
+		CancellationToken ct = default
 	)
 	{
 		foreach (var service in _services)
@@ -39,7 +39,7 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 			{
 				var sw = Stopwatch.StartNew();
 
-				await action(service, cancellationToken);
+				await action(service, ct);
 
 				_log.LogInformation(
 					"Finished phase '{Phase}' for service '{Service}', took {Elapsed}",

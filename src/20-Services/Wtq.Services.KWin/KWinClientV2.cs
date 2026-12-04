@@ -13,7 +13,7 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 	private readonly ILogger _log = Log.For<KWinClientV2>();
 
 	private readonly IDBusConnection _dbus = Guard.Against.Null(dbus);
-	private readonly WtqDBusObject _wtqBusObj = wtqBusObj;
+	private readonly WtqDBusObject _wtqBusObj = Guard.Against.Null(wtqBusObj);
 
 	public async Task BringToForegroundAsync(KWinWindow window, CancellationToken cancellationToken)
 	{

@@ -1,7 +1,7 @@
 namespace Wtq.Services;
 
 /// <inheritdoc cref="IWtqAppRepo"/>.
-public sealed class WtqAppRepo : WtqBackgroundService, IWtqAppRepo
+public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 {
 	private readonly ILogger _log = Log.For<WtqAppRepo>();
 	private readonly CancellationTokenSource _cts = new();
@@ -71,7 +71,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IWtqAppRepo
 		return _apps.Values.FirstOrDefault();
 	}
 
-	public override async Task StartAsync(CancellationToken cancellationToken)
+	public override async Task StartAsync(CancellationToken ct = default)
 	{
 		_log.LogInformation("Starting app repo, running initial scan of attachable apps");
 
@@ -86,20 +86,27 @@ public sealed class WtqAppRepo : WtqBackgroundService, IWtqAppRepo
 				{
 					await UpdateAppsAsync(allowStartNew: false);
 
-					await Task.Delay(1_000, _cts.Token);
+					await Task.Delay(1_000, _cts.Token).NoThrowAwaitable();
 				}
 			},
 			_cts.Token
 		);
 	}
 
-	public override async Task StopAsync(CancellationToken cancellationToken)
+	public override async Task StopAsync(CancellationToken ct = default)
 	{
+		await _cts.CancelAsync();
+
 		// When WTQ stops, reset all tracked apps.
 		foreach (var app in _apps)
 		{
-			await app.Value.DisposeAsync().NoCtx();
+			await app.Value.DisposeAsync();
 		}
+	}
+
+	public void Dispose()
+	{
+		_cts.Dispose();
 	}
 
 	/// <summary>

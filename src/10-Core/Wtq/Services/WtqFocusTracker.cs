@@ -6,31 +6,29 @@ namespace Wtq.Services;
 /// </summary>
 public sealed class WtqFocusTracker : WtqBackgroundService
 {
+	private readonly ILogger _log = Log.For<WtqFocusTracker>();
+	private readonly CancellationTokenSource _cts = new();
 	private readonly IWtqBus _bus;
 	private readonly IWtqWindowService _windowService;
-	private readonly ILogger _log = Log.For<WtqFocusTracker>();
-	private readonly IWtqBus bus;
 	private WtqWindow? _prev;
-	private readonly CancellationTokenSource _cts = new();
 
 	public WtqFocusTracker(IWtqBus bus, IWtqWindowService windowService)
 	{
-		this.bus = bus;
 		_bus = Guard.Against.Null(bus);
 		_windowService = Guard.Against.Null(windowService);
 	}
 
-	public override Task StartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken ct = default)
 	{
 		_ = Task.Run(async () =>
 		{
 			static bool IsWtqGui(WtqWindow? w) =>
 				w?.Name?.Equals("wtqgui", StringComparison.OrdinalIgnoreCase) ?? false;
 
-			while (!_cts.Token.IsCancellationRequested)
+			while (!_cts.IsCancellationRequested)
 			{
 				// Get current foreground window (could be null).
-				var curr = await _windowService.GetForegroundWindowAsync(cancellationToken).NoCtx();
+				var curr = await _windowService.GetForegroundWindowAsync(ct).NoCtx();
 
 				if (IsWtqGui(curr) && !IsWtqGui(_prev))
 				{

@@ -8,7 +8,7 @@ public sealed class WtqTrayIconService(
 	IHostApplicationLifetime lifetime,
 	IPlatformService platform,
 	TrayIconUtil trayIconUtil
-) : WtqBackgroundService
+) : WtqBackgroundService, IDisposable
 {
 	private readonly ILogger _log = Log.For<WtqTrayIconService>();
 	private readonly CancellationTokenSource _cts = new();
@@ -20,7 +20,7 @@ public sealed class WtqTrayIconService(
 	private NotifyIcon? _icon;
 	private Thread? _thread;
 
-	public override Task StartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken ct = default)
 	{
 		_thread = new Thread(ShowStatusIcon)
 		{
@@ -33,7 +33,7 @@ public sealed class WtqTrayIconService(
 		return Task.CompletedTask;
 	}
 
-	public override void OnDispose()
+	public void Dispose()
 	{
 		_cts.Cancel();
 		_cts.Dispose();

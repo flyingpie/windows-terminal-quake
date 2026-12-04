@@ -5,7 +5,7 @@ internal sealed class WinFormsTrayIconService(
 	IPlatformService platform,
 	IWtqBus bus,
 	TrayIconUtil trayIconUtil
-) : WtqBackgroundService
+) : WtqBackgroundService, IDisposable
 {
 	private readonly IHostApplicationLifetime _lifetime = Guard.Against.Null(lifetime);
 	private readonly IPlatformService _platform = Guard.Against.Null(platform);
@@ -21,7 +21,7 @@ internal sealed class WinFormsTrayIconService(
 		return Task.CompletedTask;
 	}
 
-	public override void OnDispose()
+	public void Dispose()
 	{
 		_icon?.Dispose();
 	}
