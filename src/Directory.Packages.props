@@ -18,7 +18,7 @@
 		<PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
 		<!-- Analyzers -->
 		<PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
-		<PackageVersion Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
+		<PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
 		<PackageVersion Include="StyleCop.Analyzers.Unstable" Version="1.2.0.556" />
 		<!-- Build -->
 		<PackageVersion Include="CSharpier.MsBuild" Version="1.4.2" />
@@ -30,13 +30,13 @@
 		<!-- GUI -->
 		<PackageVersion Include="NotificationIcon.NET" Version="1.2.8" />
 		<PackageVersion Include="PhotinoX.Blazor" Version="5.5.0" />
-		<PackageVersion Include="Radzen.Blazor" Version="13.4.1" />
+		<PackageVersion Include="Radzen.Blazor" Version="13.4.2" />
 		<!-- Logging -->
-		<PackageVersion Include="Serilog" Version="4.4.1" />
-		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.0" />
-		<PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.0" />
-		<PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
-		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
+		<PackageVersion Include="Serilog" Version="4.4.2" />
+		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+		<PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.1" />
+		<PackageVersion Include="Serilog.Formatting.Compact" Version="3.1.0" />
+		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
 		<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
 		<!-- Serialization -->
 		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
