@@ -37,7 +37,7 @@
 		<PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.0" />
 		<PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
 		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
-		<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+		<PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
 		<!-- Serialization -->
 		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageVersion Include="NJsonSchema" Version="11.6.2" />
