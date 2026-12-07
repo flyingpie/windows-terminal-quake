@@ -7,7 +7,7 @@ namespace Wtq;
 /// </summary>
 // TODO: Better name.
 // TODO: Class desperately needs unit tests.
-public sealed class WtqService : WtqBackgroundService
+public sealed class WtqService : WtqBackgroundService, IDisposable
 {
 	private readonly ILogger _log = Log.For<WtqService>();
 
@@ -31,7 +31,7 @@ public sealed class WtqService : WtqBackgroundService
 		_bus.OnEvent<WtqWindowFocusChangedEvent>(OnWindowFocusChangedEventAsync);
 	}
 
-	public override void OnDispose()
+	public void Dispose()
 	{
 		_lock.Dispose();
 	}
