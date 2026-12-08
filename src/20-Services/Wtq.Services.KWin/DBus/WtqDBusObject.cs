@@ -239,9 +239,16 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 		{
 			while (!_cts.IsCancellationRequested)
 			{
-				// The DBus calls from wtq.kwin need to get occasional commands, otherwise the request times out,
-				// and the connection is dropped.
-				await SendCommandAsync("NOOP", null, _cts.Token);
+				try
+				{
+					// The DBus calls from wtq.kwin need to get occasional commands, otherwise the request times out,
+					// and the connection is dropped.
+					await SendCommandAsync("NOOP", null, _cts.Token);
+				}
+				catch (Exception ex)
+				{
+					_log.LogError(ex, "Error running KWin NOOP: {Message}", ex.Message);
+				}
 
 				await Task.Delay(10_000, _cts.Token).NoThrowAwaitable(); // Timeout is after a minute or so.
 			}
@@ -250,6 +257,16 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 
 	public override async Task StopAsync(CancellationToken ct = default)
 	{
+		await _cts.CancelAsync();
+		_cts.Dispose();
+
+		if (_script is null)
+		{
+			throw new InvalidOperationException(
+				"Cannot dispose KWin script (has it ever started?)."
+			);
+		}
+
 		await _script!.DisposeAsync();
 	}
 }

@@ -52,7 +52,7 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 			{
 				_log.LogError(
 					ex,
-					"Error running phase '{Phase}' for service 17kError while initializing service '{Service}': {Message}",
+					"Error running phase '{Phase}' for service '{Service}': {Message}",
 					phaseName,
 					service,
 					ex.Message

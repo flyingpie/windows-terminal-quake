@@ -5,6 +5,9 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 {
 	private readonly ILogger _log = Log.For<WtqAppRepo>();
 	private readonly CancellationTokenSource _cts = new();
+	private readonly TaskCompletionSource _endOfLoop = new(
+		TaskCreationOptions.RunContinuationsAsynchronously
+	);
 	private readonly WtqSemaphoreSlim _updateLock = new(1, 1);
 
 	private readonly IOptionsMonitor<WtqOptions> _opts;
@@ -88,6 +91,8 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 
 					await Task.Delay(1_000, _cts.Token).NoThrowAwaitable();
 				}
+
+				_endOfLoop.TrySetResult();
 			},
 			_cts.Token
 		);
@@ -95,7 +100,11 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 
 	public override async Task StopAsync(CancellationToken ct = default)
 	{
+		// Cancel update loop.
 		await _cts.CancelAsync();
+
+		// Wait for update loop to stop.
+		await _endOfLoop.Task;
 
 		// When WTQ stops, reset all tracked apps.
 		foreach (var app in _apps)

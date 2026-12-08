@@ -93,7 +93,14 @@ public class SharpHookHotkeyService : WtqBackgroundService, IDisposable
 	{
 		_hook.Stop();
 
-		return _hookTask!;
+		if (_hookTask is null)
+		{
+			throw new InvalidOperationException(
+				"Cannot stop hook task, as it was null (did it ever start?)."
+			);
+		}
+
+		return _hookTask;
 	}
 
 	public void Dispose()

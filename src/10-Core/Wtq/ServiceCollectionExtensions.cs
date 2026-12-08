@@ -88,7 +88,7 @@ public static class ServiceCollectionExtensions
 		WtqSchema.WriteFor(pathToWtqConf);
 
 		// Load config file.
-		var config = new ConfigurationBuilder()
+		return new ConfigurationBuilder()
 			.SetBasePath(Path.GetDirectoryName(pathToWtqConf)!)
 			.AddEnvironmentVariables()
 			.AddJsonFile(f =>
@@ -123,7 +123,5 @@ public static class ServiceCollectionExtensions
 				};
 			})
 			.Build();
-
-		return config;
 	}
 }

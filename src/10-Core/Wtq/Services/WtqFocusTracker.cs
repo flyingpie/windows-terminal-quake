@@ -28,7 +28,7 @@ public sealed class WtqFocusTracker : WtqBackgroundService
 				{
 					_log.LogDebug("Updating focussed window state");
 
-					await UpdAsync(_cts.Token);
+					await UpdateAsync(_cts.Token);
 				}
 				catch (Exception ex)
 				{
@@ -42,10 +42,16 @@ public sealed class WtqFocusTracker : WtqBackgroundService
 		return Task.CompletedTask;
 	}
 
+	public override async Task StopAsync(CancellationToken ct = default)
+	{
+		await _cts.CancelAsync();
+		_cts.Dispose();
+	}
+
 	private static bool IsWtqGui(WtqWindow? w) =>
 		w?.Name?.Equals("wtqgui", StringComparison.OrdinalIgnoreCase) ?? false;
 
-	private async Task UpdAsync(CancellationToken ct = default)
+	private async Task UpdateAsync(CancellationToken ct = default)
 	{
 		// Get current foreground window (could be null).
 		var curr = await _windowService.GetForegroundWindowAsync(ct).NoCtx();
