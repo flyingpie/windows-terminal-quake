@@ -21,6 +21,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 	/// the top of the stack (when pulling up an app to the top of the stack).
 	/// </summary>
 	private readonly List<(WtqWindow Window, WtqApp? App)> _previouslyFocussedApps = new(10);
+	private int _isDisposed;
 
 	public WtqService(IWtqAppRepo appRepo, IWtqBus bus)
 	{
@@ -33,6 +34,12 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_lock.Dispose();
 	}
 

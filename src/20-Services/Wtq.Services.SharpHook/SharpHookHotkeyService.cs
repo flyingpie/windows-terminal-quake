@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using SharpHook;
 using SharpHook.Data;
@@ -21,6 +20,7 @@ public class SharpHookHotkeyService : WtqBackgroundService, IDisposable
 	private readonly SimpleGlobalHook _hook;
 
 	private Task? _hookTask;
+	private int _isDisposed;
 	private bool _isSuspended;
 
 	public SharpHookHotkeyService(IOptionsMonitor<WtqOptions> opts, IWtqBus bus, IWin32 win32)
@@ -93,18 +93,17 @@ public class SharpHookHotkeyService : WtqBackgroundService, IDisposable
 	{
 		_hook.Stop();
 
-		if (_hookTask is null)
-		{
-			throw new InvalidOperationException(
-				"Cannot stop hook task, as it was null (did it ever start?)."
-			);
-		}
-
-		return _hookTask;
+		return _hookTask ?? Task.CompletedTask;
 	}
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_hook.Dispose();
 	}
 

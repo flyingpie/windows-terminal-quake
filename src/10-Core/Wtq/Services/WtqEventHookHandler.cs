@@ -10,16 +10,15 @@ public class WtqEventHookHandler : WtqBackgroundService
 {
 	private readonly IOptionsMonitor<WtqOptions> _opts;
 	private readonly IWtqAppRepo _appRepo;
-	private readonly IWtqBus _bus;
 
 	public WtqEventHookHandler(IOptionsMonitor<WtqOptions> opts, IWtqAppRepo appRepo, IWtqBus bus)
 	{
 		_opts = Guard.Against.Null(opts);
 		_appRepo = Guard.Against.Null(appRepo);
-		_bus = Guard.Against.Null(bus);
+		_ = Guard.Against.Null(bus);
 
 		// Listen to all event types.
-		_bus.OnEvent<WtqEvent>(async ev =>
+		bus.OnEvent<WtqEvent>(async ev =>
 		{
 			// Per-app event hooks.
 			if (ev is WtqAppEvent appEvent)

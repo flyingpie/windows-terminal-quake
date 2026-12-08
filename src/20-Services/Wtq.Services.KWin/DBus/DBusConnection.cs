@@ -19,11 +19,10 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 	/// </summary>
 	private readonly Tmds.DBus.Connection _serverConnection;
 
-	private readonly InitLock _lock = new();
-
-	private DBus.Generated.KWinService? _kwinService;
-	private DBus.Generated.KWin? _kwin;
-	private DBus.Generated.Scripting? _scripting;
+	private Generated.KWinService? _kwinService;
+	private Generated.KWin? _kwin;
+	private Generated.Scripting? _scripting;
+	private int _isDisposed;
 
 	public DBusConnection()
 		: this(Address.Session) { }
@@ -38,21 +37,21 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 		_serverConnection = new Tmds.DBus.Connection(address);
 	}
 
-	public async Task<DBus.Generated.KWinService> GetKWinServiceAsync()
+	public async Task<Generated.KWinService> GetKWinServiceAsync()
 	{
 		await InitAsync().NoCtx();
 
-		return _kwinService ??= new DBus.Generated.KWinService(_clientConnection, "org.kde.KWin");
+		return _kwinService ??= new Generated.KWinService(_clientConnection, "org.kde.KWin");
 	}
 
-	public async Task<DBus.Generated.KWin> GetKWinAsync()
+	public async Task<Generated.KWin> GetKWinAsync()
 	{
 		await InitAsync().NoCtx();
 
 		return _kwin ??= (await GetKWinServiceAsync().NoCtx()).CreateKWin("/KWin");
 	}
 
-	public async Task<DBus.Generated.Scripting> GetScriptingAsync()
+	public async Task<Generated.Scripting> GetScriptingAsync()
 	{
 		await InitAsync().NoCtx();
 
@@ -64,11 +63,16 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 	/// </summary>
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_log.LogInformation("Cleaning up DBus connections");
 
 		_clientConnection.Dispose();
 		_serverConnection.Dispose();
-		_lock.Dispose();
 	}
 
 	/// <inheritdoc/>
@@ -91,19 +95,14 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 
 	private async Task InitAsync()
 	{
-		await _lock
-			.InitAsync(async () =>
-			{
-				_log.LogInformation("Setting up DBus connections");
+		_log.LogInformation("Setting up DBus connections");
 
-				var sw = Stopwatch.StartNew();
-				await _clientConnection.ConnectAsync().NoCtx();
-				_log.LogInformation("DBus client connection ready, took {Elapsed}", sw.Elapsed);
+		var sw = Stopwatch.StartNew();
+		await _clientConnection.ConnectAsync().NoCtx();
+		_log.LogInformation("DBus client connection ready, took {Elapsed}", sw.Elapsed);
 
-				sw.Restart();
-				await _serverConnection.ConnectAsync().NoCtx();
-				_log.LogInformation("DBus server connection ready, took {Elapsed}", sw.Elapsed);
-			})
-			.NoCtx();
+		sw.Restart();
+		await _serverConnection.ConnectAsync().NoCtx();
+		_log.LogInformation("DBus server connection ready, took {Elapsed}", sw.Elapsed);
 	}
 }

@@ -1,6 +1,4 @@
 using System.Text.Json;
-using Microsoft.Extensions.Hosting;
-using Microsoft.VisualStudio.Threading;
 using Tmds.DBus;
 using Wtq.Events;
 using Wtq.Services.KWin.Dto;
@@ -9,7 +7,7 @@ using Wtq.Services.KWin.Scripting;
 
 namespace Wtq.Services.KWin.DBus;
 
-internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
+internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBusObject
 {
 	private const string ServiceName = "nl.flyingpie.wtq.svc";
 
@@ -258,15 +256,17 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IWtqDBusObject
 	public override async Task StopAsync(CancellationToken ct = default)
 	{
 		await _cts.CancelAsync();
-		_cts.Dispose();
 
 		if (_script is null)
 		{
-			throw new InvalidOperationException(
-				"Cannot dispose KWin script (has it ever started?)."
-			);
+			return;
 		}
 
 		await _script!.DisposeAsync();
+	}
+
+	public void Dispose()
+	{
+		_cts.Dispose();
 	}
 }

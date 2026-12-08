@@ -7,6 +7,7 @@ namespace Wtq.Utils;
 public sealed class WtqSemaphoreSlim : IDisposable
 {
 	private readonly SemaphoreSlim _lock;
+	private int _isDisposed;
 
 	public WtqSemaphoreSlim()
 		: this(1, 1) { }
@@ -32,6 +33,12 @@ public sealed class WtqSemaphoreSlim : IDisposable
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_lock.Dispose();
 	}
 }

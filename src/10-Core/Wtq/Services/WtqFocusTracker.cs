@@ -4,13 +4,18 @@ namespace Wtq.Services;
 /// Runs in the background, keeping track of what window has focus.<br/>
 /// Fires <see cref="WtqWindowFocusChangedEvent"/> events when focus changes from window to the next.
 /// </summary>
-public sealed class WtqFocusTracker : WtqBackgroundService
+public sealed class WtqFocusTracker : WtqBackgroundService, IDisposable
 {
 	private readonly ILogger _log = Log.For<WtqFocusTracker>();
 	private readonly CancellationTokenSource _cts = new();
+	private readonly TaskCompletionSource _endOfLoop = new(
+		TaskCreationOptions.RunContinuationsAsynchronously
+	);
 	private readonly IWtqBus _bus;
 	private readonly IWtqWindowService _windowService;
 	private WtqWindow? _prev;
+
+	private int _isDisposed;
 
 	public WtqFocusTracker(IWtqBus bus, IWtqWindowService windowService)
 	{
@@ -37,6 +42,8 @@ public sealed class WtqFocusTracker : WtqBackgroundService
 
 				await Task.Delay(333, _cts.Token);
 			}
+
+			_endOfLoop.TrySetResult();
 		});
 
 		return Task.CompletedTask;
@@ -44,7 +51,21 @@ public sealed class WtqFocusTracker : WtqBackgroundService
 
 	public override async Task StopAsync(CancellationToken ct = default)
 	{
+		// Stop update loop.
 		await _cts.CancelAsync();
+
+		// Wait for loop to end.
+		await _endOfLoop.Task;
+	}
+
+	public void Dispose()
+	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_cts.Dispose();
 	}
 

@@ -13,8 +13,9 @@ internal sealed class WinFormsTrayIconService(
 	private readonly TrayIconUtil _trayIconUtil = Guard.Against.Null(trayIconUtil);
 
 	private TrayIcon? _icon;
+	private int _isDisposed;
 
-	public override Task StartAsync(CancellationToken cancellationToken)
+	public override Task StartAsync(CancellationToken ct = default)
 	{
 		_icon = new TrayIcon(_lifetime, _bus, _platform, _trayIconUtil);
 
@@ -23,6 +24,12 @@ internal sealed class WinFormsTrayIconService(
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_icon?.Dispose();
 	}
 }

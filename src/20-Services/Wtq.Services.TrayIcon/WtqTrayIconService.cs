@@ -19,6 +19,7 @@ public sealed class WtqTrayIconService(
 
 	private NotifyIcon? _icon;
 	private Thread? _thread;
+	private int _isDisposed;
 
 	public override Task StartAsync(CancellationToken ct = default)
 	{
@@ -35,6 +36,12 @@ public sealed class WtqTrayIconService(
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_cts.Cancel();
 		_cts.Dispose();
 		_thread!.Join(TimeSpan.FromSeconds(1));

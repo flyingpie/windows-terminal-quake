@@ -18,6 +18,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 	private readonly ConcurrentDictionary<string, WtqApp> _apps = new(
 		StringComparer.OrdinalIgnoreCase
 	);
+	private int _isDisposed;
 
 	public WtqAppRepo(
 		IHostApplicationLifetime lifetime,
@@ -115,7 +116,14 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_cts.Dispose();
+		_updateLock.Dispose();
 	}
 
 	/// <summary>
