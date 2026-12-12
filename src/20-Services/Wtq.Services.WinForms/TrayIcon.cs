@@ -6,6 +6,7 @@ public sealed class TrayIcon : IDisposable
 	private readonly TrayIconUtil _trayIconUtil;
 
 	private NotifyIcon? _notificationIcon;
+	private int _isDisposed;
 
 	[SuppressMessage(
 		"Usage",
@@ -76,6 +77,12 @@ public sealed class TrayIcon : IDisposable
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_notificationIcon?.Dispose();
 		_notificationIcon = null;
 

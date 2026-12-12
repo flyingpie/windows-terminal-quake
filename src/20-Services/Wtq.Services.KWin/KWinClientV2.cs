@@ -8,12 +8,12 @@ namespace Wtq.Services.KWin;
 /// <summary>
 /// Wraps functions in the wtq.kwin script.
 /// </summary>
-internal sealed class KWinClientV2(IDBusConnection dbus, IWtqDBusObject wtqBusObj) : IKWinClient
+internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj) : IKWinClient
 {
 	private readonly ILogger _log = Log.For<KWinClientV2>();
 
 	private readonly IDBusConnection _dbus = Guard.Against.Null(dbus);
-	private readonly WtqDBusObject _wtqBusObj = (WtqDBusObject)wtqBusObj; // TODO: Fix.
+	private readonly WtqDBusObject _wtqBusObj = Guard.Against.Null(wtqBusObj);
 
 	public async Task BringToForegroundAsync(KWinWindow window, CancellationToken cancellationToken)
 	{

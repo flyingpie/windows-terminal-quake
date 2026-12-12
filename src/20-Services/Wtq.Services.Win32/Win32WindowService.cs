@@ -11,6 +11,7 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 	private DateTimeOffset _nextLookup = DateTimeOffset.MinValue;
 	private ICollection<WtqWindow> _processes = [];
+	private int _isDisposed;
 
 	public async Task CreateAsync(WtqAppOptions opts, CancellationToken cancellationToken)
 	{
@@ -23,6 +24,12 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_lock.Dispose();
 		_initLock.Dispose();
 	}

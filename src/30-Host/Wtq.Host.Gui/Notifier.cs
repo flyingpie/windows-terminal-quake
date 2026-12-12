@@ -19,8 +19,16 @@ public sealed class Notifier : IDisposable
 	/// </summary>
 	private System.Timers.Timer? _timer;
 
+	private int _isDisposed;
+
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_timer?.Dispose();
 	}
 
