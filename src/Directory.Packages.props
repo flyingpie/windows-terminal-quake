@@ -21,8 +21,8 @@
 		<PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
 		<PackageVersion Include="StyleCop.Analyzers.Unstable" Version="1.2.0.556" />
 		<!-- Build -->
-		<PackageVersion Include="CSharpier.MsBuild" Version="1.4.2" />
-		<PackageVersion Include="Fallout.Common" Version="10.5.0" />
+		<PackageVersion Include="CSharpier.MsBuild" Version="1.4.3" />
+		<PackageVersion Include="Fallout.Common" Version="10.5.1" />
 		<PackageVersion Include="Microsoft.Build" Version="18.13.1" />
 		<PackageVersion Include="Microsoft.Build.Tasks.Core" Version="18.13.1" />
 		<PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
@@ -30,7 +30,7 @@
 		<!-- GUI -->
 		<PackageVersion Include="NotificationIcon.NET" Version="1.2.8" />
 		<PackageVersion Include="PhotinoX.Blazor" Version="5.6.0" />
-		<PackageVersion Include="Radzen.Blazor" Version="13.7.0" />
+		<PackageVersion Include="Radzen.Blazor" Version="13.8.0" />
 		<!-- Logging -->
 		<PackageVersion Include="Serilog" Version="4.4.2" />
 		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
