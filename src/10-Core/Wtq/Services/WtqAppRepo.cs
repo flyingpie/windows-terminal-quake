@@ -1,9 +1,13 @@
 namespace Wtq.Services;
 
 /// <inheritdoc cref="IWtqAppRepo"/>.
-public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
+public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 {
 	private readonly ILogger _log = Log.For<WtqAppRepo>();
+	private readonly CancellationTokenSource _cts = new();
+	private readonly TaskCompletionSource _endOfLoop = new(
+		TaskCreationOptions.RunContinuationsAsynchronously
+	);
 	private readonly WtqSemaphoreSlim _updateLock = new(1, 1);
 
 	private readonly IOptionsMonitor<WtqOptions> _opts;
@@ -14,6 +18,7 @@ public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
 	private readonly ConcurrentDictionary<string, WtqApp> _apps = new(
 		StringComparer.OrdinalIgnoreCase
 	);
+	private int _isDisposed;
 
 	public WtqAppRepo(
 		IHostApplicationLifetime lifetime,
@@ -31,15 +36,6 @@ public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
 
 		// Whenever the settings change, update the list of tracked apps.
 		opts.OnChange(o => _ = Task.Run(() => UpdateAppsAsync(allowStartNew: false)));
-	}
-
-	public override async Task StopAsync(CancellationToken cancellationToken)
-	{
-		// When WTQ stops, reset all tracked apps.
-		foreach (var app in _apps)
-		{
-			await app.Value.DisposeAsync().NoCtx();
-		}
 	}
 
 	/// <inheritdoc/>
@@ -79,7 +75,7 @@ public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
 		return _apps.Values.FirstOrDefault();
 	}
 
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+	public override async Task StartAsync(CancellationToken ct = default)
 	{
 		_log.LogInformation("Starting app repo, running initial scan of attachable apps");
 
@@ -87,12 +83,47 @@ public sealed class WtqAppRepo : BackgroundService, IWtqAppRepo
 		// "StartApps": "OnWtqStart | OnHotkeyPress"
 		await UpdateAppsAsync(allowStartNew: true).NoCtx();
 
-		while (!stoppingToken.IsCancellationRequested)
-		{
-			await UpdateAppsAsync(allowStartNew: false);
+		_ = Task.Run(
+			async () =>
+			{
+				while (!_cts.IsCancellationRequested)
+				{
+					await UpdateAppsAsync(allowStartNew: false);
 
-			await Task.Delay(1_000, stoppingToken);
+					await Task.Delay(1_000, _cts.Token).NoThrowAwaitable();
+				}
+
+				_endOfLoop.TrySetResult();
+			},
+			_cts.Token
+		);
+	}
+
+	public override async Task StopAsync(CancellationToken ct = default)
+	{
+		// Cancel update loop.
+		await _cts.CancelAsync();
+
+		// Wait for update loop to stop.
+		await _endOfLoop.Task;
+
+		// When WTQ stops, reset all tracked apps.
+		foreach (var app in _apps)
+		{
+			await app.Value.DisposeAsync();
 		}
+	}
+
+	public void Dispose()
+	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
+		_cts.Dispose();
+		_updateLock.Dispose();
 	}
 
 	/// <summary>

@@ -1,6 +1,4 @@
 using System.Text.Json;
-using Microsoft.Extensions.Hosting;
-using Microsoft.VisualStudio.Threading;
 using Tmds.DBus;
 using Wtq.Events;
 using Wtq.Services.KWin.Dto;
@@ -9,7 +7,7 @@ using Wtq.Services.KWin.Scripting;
 
 namespace Wtq.Services.KWin.DBus;
 
-internal sealed class WtqDBusObject : BackgroundService, IWtqDBusObject
+internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBusObject
 {
 	private const string ServiceName = "nl.flyingpie.wtq.svc";
 
@@ -59,41 +57,6 @@ internal sealed class WtqDBusObject : BackgroundService, IWtqDBusObject
 
 	public ObjectPath ObjectPath => _path;
 
-	public override async Task StartAsync(CancellationToken cancellationToken)
-	{
-		_log.LogInformation("Setting up WTQ DBus service");
-
-		// Register this object as a DBus service.
-		await _dbus.RegisterServiceAsync(ServiceName, this).NoCtx();
-
-		// Load KWin script.
-		// Note that we're copying the KWin script to the cache dir, as that will be available to both the host and the sandbox, in the case we're running as a Flatpak.
-		// For non-Flatpak, we could use the path to the KWin script directly, but that cannot be seen by KWin since KWin can't see in our sandbox.
-		_log.LogDebug(
-			"Copying KWin script from '{Src}' to '{Dst}'",
-			_pathToWtqKwinJsSrc,
-			_pathToWtqKwinJsCache
-		);
-
-		File.Copy(_pathToWtqKwinJsSrc, _pathToWtqKwinJsCache, overwrite: true);
-
-		_script = await _scriptService.LoadScriptAsync(_pathToWtqKwinJsCache).NoCtx();
-	}
-
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-	{
-		while (!stoppingToken.IsCancellationRequested)
-		{
-			// The DBus calls from wtq.kwin need to get occasional commands, otherwise the request times out,
-			// and the connection is dropped.
-			await SendCommandAsync("NOOP", null, stoppingToken);
-
-			await Task.Delay(10_000, stoppingToken).NoThrowAwaitable(); // Timeout is after a minute or so.
-		}
-
-		await _script!.DisposeAsync();
-	}
-
 	public Task LogAsync(string level, string msg)
 	{
 		_log.LogTrace("[wtq.kwin.js] {Level} {Message}", level, msg);
@@ -104,12 +67,12 @@ internal sealed class WtqDBusObject : BackgroundService, IWtqDBusObject
 	public Task<ResponseInfo> SendCommandAsync(
 		string commandType,
 		object? parameters,
-		CancellationToken cancellationToken
-	) => SendCommandAsync(new CommandInfo(commandType) { Params = parameters }, cancellationToken);
+		CancellationToken ct = default
+	) => SendCommandAsync(new CommandInfo(commandType) { Params = parameters }, ct);
 
 	public async Task<ResponseInfo> SendCommandAsync(
 		CommandInfo cmdInfo,
-		CancellationToken cancellationToken
+		CancellationToken ct = default
 	)
 	{
 		_log.LogTrace("{MethodName} command: {Command}", nameof(SendCommandAsync), cmdInfo);
@@ -131,7 +94,7 @@ internal sealed class WtqDBusObject : BackgroundService, IWtqDBusObject
 		try
 		{
 			return await waiter
-				.Task.WithCancellation(cancellationToken)
+				.Task.WithCancellation(ct)
 				.WithTimeout(
 					Debugger.IsAttached ? TimeSpan.FromMinutes(60) : TimeSpan.FromSeconds(1)
 				)
@@ -248,5 +211,62 @@ internal sealed class WtqDBusObject : BackgroundService, IWtqDBusObject
 		_bus.Publish(new WtqAppToggledEvent(appName));
 
 		return Task.CompletedTask;
+	}
+
+	public override async Task InitAsync(CancellationToken ct = default)
+	{
+		_log.LogInformation("Setting up WTQ DBus service");
+
+		// Register this object as a DBus service.
+		await _dbus.RegisterServiceAsync(ServiceName, this).NoCtx();
+
+		// Load KWin script.
+		// Note that we're copying the KWin script to the cache dir, as that will be available to both the host and the sandbox, in the case we're running as a Flatpak.
+		// For non-Flatpak, we could use the path to the KWin script directly, but that cannot be seen by KWin since KWin can't see in our sandbox.
+		_log.LogDebug(
+			"Copying KWin script from '{Src}' to '{Dst}'",
+			_pathToWtqKwinJsSrc,
+			_pathToWtqKwinJsCache
+		);
+
+		File.Copy(_pathToWtqKwinJsSrc, _pathToWtqKwinJsCache, overwrite: true);
+
+		_script = await _scriptService.LoadScriptAsync(_pathToWtqKwinJsCache).NoCtx();
+
+		_ = Task.Run(async () =>
+		{
+			while (!_cts.IsCancellationRequested)
+			{
+				try
+				{
+					// The DBus calls from wtq.kwin need to get occasional commands, otherwise the request times out,
+					// and the connection is dropped.
+					await SendCommandAsync("NOOP", null, _cts.Token);
+				}
+				catch (Exception ex)
+				{
+					_log.LogError(ex, "Error running KWin NOOP: {Message}", ex.Message);
+				}
+
+				await Task.Delay(10_000, _cts.Token).NoThrowAwaitable(); // Timeout is after a minute or so.
+			}
+		});
+	}
+
+	public override async Task StopAsync(CancellationToken ct = default)
+	{
+		await _cts.CancelAsync();
+
+		if (_script is null)
+		{
+			return;
+		}
+
+		await _script!.DisposeAsync();
+	}
+
+	public void Dispose()
+	{
+		_cts.Dispose();
 	}
 }

@@ -26,6 +26,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	private readonly Dictionary<Rectangle, Rectangle> _prevPositions = [];
 
 	private Point? _lastLoc;
+	private int _isDisposed;
 
 	public WtqApp(
 		IWtqAppToggleService toggler,
@@ -106,6 +107,12 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 	public async ValueTask DisposeAsync()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		// TODO: Add ability to close attached processes when app closes.
 		if (!IsAttached)
 		{
@@ -270,6 +277,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 			return;
 		}
 
+		// TODO: Can be disposed
 		// Make sure this method always runs non-concurrently.
 		using var l = await _updateLock
 			.WaitAsync(Cancel.After(TimeSpan.FromSeconds(15)))

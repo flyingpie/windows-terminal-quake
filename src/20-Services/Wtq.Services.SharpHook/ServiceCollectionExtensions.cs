@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Wtq.Services.SharpHook.Input;
 
 namespace Wtq.Services.SharpHook;
 
@@ -12,5 +11,5 @@ public static class ServiceCollectionExtensions
 		Guard
 			.Against.Null(services)
 			.AddSingleton<IWin32, Win32>()
-			.AddHostedService<SharpHookHotkeyService>();
+			.AddWtqBackgroundService<SharpHookHotkeyService>();
 }
