@@ -3,85 +3,11 @@ namespace Wtq.Utils;
 /// <summary>
 /// Implementation of <see cref="IHostedService"/>, with some additional lifecycle states, and logging+exception handling.
 /// </summary>
-public abstract class WtqBackgroundService : IDisposable, IHostedService
+public abstract class WtqBackgroundService
 {
-	private readonly ILogger _log;
+	public virtual Task InitAsync(CancellationToken ct = default) => Task.CompletedTask;
 
-	private readonly CancellationTokenSource _ctsStopping = new();
+	public virtual Task StartAsync(CancellationToken ct = default) => Task.CompletedTask;
 
-	private int _isDisposed;
-
-	protected WtqBackgroundService()
-	{
-		_log = Log.For(GetType()); // Ask for explicit type, so we get the implementing type, not _this_ one.
-	}
-
-	/// <summary>
-	/// Cancels when the service is requested to stop.
-	/// </summary>
-	public CancellationToken StopToken => _ctsStopping.Token;
-
-	/// <summary>
-	/// Called by the framework when requesting to start the service.
-	/// </summary>
-	public async Task StartAsync(CancellationToken cancellationToken)
-	{
-		try
-		{
-			await OnInitAsync(cancellationToken);
-		}
-		catch (Exception ex)
-		{
-			_log.LogError(ex, "Error initializing service: {Message}", ex.Message);
-			throw;
-		}
-
-		try
-		{
-			await OnStartAsync(cancellationToken);
-		}
-		catch (Exception ex)
-		{
-			_log.LogError(ex, "Error starting service: {Message}", ex.Message);
-			throw;
-		}
-	}
-
-	/// <summary>
-	/// Called by the framework when requesting to stop the service.
-	/// </summary>
-	public async Task StopAsync(CancellationToken cancellationToken)
-	{
-		await _ctsStopping.CancelAsync();
-
-		try
-		{
-			await OnStopAsync(cancellationToken);
-		}
-		catch (Exception ex)
-		{
-			_log.LogError(ex, "Error stopping service: {Message}", ex.Message);
-			throw;
-		}
-	}
-
-	public void Dispose()
-	{
-		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) == 0)
-		{
-			_ctsStopping.Dispose();
-
-			OnDispose();
-
-			GC.SuppressFinalize(this);
-		}
-	}
-
-	protected virtual Task OnInitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-	protected virtual Task OnStartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-	protected virtual Task OnStopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-	protected virtual void OnDispose() { }
+	public virtual Task StopAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

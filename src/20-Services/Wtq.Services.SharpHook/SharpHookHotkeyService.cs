@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using SharpHook;
 using SharpHook.Data;
@@ -10,7 +9,7 @@ namespace Wtq.Services.SharpHook;
 /// <summary>
 /// Uses SharpHook (https://github.com/TolikPylypchuk/SharpHook) to register hotkeys.
 /// </summary>
-public class SharpHookHotkeyService : BackgroundService
+public class SharpHookHotkeyService : WtqBackgroundService, IDisposable
 {
 	private readonly ILogger _log = Log.For<SharpHookHotkeyService>();
 
@@ -21,6 +20,7 @@ public class SharpHookHotkeyService : BackgroundService
 	private readonly SimpleGlobalHook _hook;
 
 	private Task? _hookTask;
+	private int _isDisposed;
 	private bool _isSuspended;
 
 	public SharpHookHotkeyService(IOptionsMonitor<WtqOptions> opts, IWtqBus bus, IWin32 win32)
@@ -49,14 +49,6 @@ public class SharpHookHotkeyService : BackgroundService
 
 		// We need the blocking global hook to allow suppressions (i.e. preventing keys from doing other things after triggering WTQ events).
 		_hook = new SimpleGlobalHook();
-	}
-
-	public override void Dispose()
-	{
-		_log.LogDebug("Disposing SharpHook");
-
-		_hook.Stop();
-		_hook.Dispose();
 	}
 
 	public override Task StartAsync(CancellationToken cancellationToken)
@@ -97,9 +89,22 @@ public class SharpHookHotkeyService : BackgroundService
 		return Task.CompletedTask;
 	}
 
-	protected override Task ExecuteAsync(CancellationToken stoppingToken)
+	public override Task StopAsync(CancellationToken ct = default)
 	{
-		return _hookTask!;
+		_hook.Stop();
+
+		return _hookTask ?? Task.CompletedTask;
+	}
+
+	public void Dispose()
+	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
+		_hook.Dispose();
 	}
 
 	/// <summary>

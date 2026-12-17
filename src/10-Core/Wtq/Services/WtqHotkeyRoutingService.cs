@@ -4,8 +4,6 @@ namespace Wtq.Services;
 /// Receives raw hotkey events from a platform-specific service, and converts them to more
 /// specific events, such as <see cref="WtqAppToggledEvent"/>.
 /// </summary>
-///
-/// - background service so it gets constructed on start
 public class WtqHotkeyRoutingService : WtqBackgroundService
 {
 	private readonly ILogger _log = Log.For<WtqHotkeyRoutingService>();
@@ -70,10 +68,4 @@ public class WtqHotkeyRoutingService : WtqBackgroundService
 		);
 		return Task.CompletedTask;
 	}
-
-	/// /// <summary>
-	/// /// Doesn't do anything after event subscription.
-	/// /// </summary>
-	/// protected override async Task ExecuteAsync(CancellationToken stoppingToken) =>
-	/// 	await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).NoThrowAwaitable();
 }

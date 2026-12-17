@@ -7,6 +7,7 @@ namespace Wtq.Utils;
 public sealed class WtqSemaphoreSlim : IDisposable
 {
 	private readonly SemaphoreSlim _lock;
+	private int _isDisposed;
 
 	public WtqSemaphoreSlim()
 		: this(1, 1) { }
@@ -16,20 +17,28 @@ public sealed class WtqSemaphoreSlim : IDisposable
 		_lock = new SemaphoreSlim(initialCount, maxCount);
 	}
 
-	public async Task<IDisposable> WaitAsync(CancellationToken cancellationToken)
+	public async Task<IDisposable> WaitAsync(CancellationToken ct = default)
 	{
-		await _lock.WaitAsync(cancellationToken).NoCtx();
+		await _lock.WaitAsync(ct);
 
 		return new DisposableHandle(() => _lock.Release());
 	}
 
-	public Task<IDisposable> WaitOneSecondAsync()
+	public async Task<IDisposable> WaitOneSecondAsync()
 	{
-		return WaitAsync(new CancellationTokenSource(TimeSpan.FromSeconds(1)).Token);
+		using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+
+		return await WaitAsync(cts.Token);
 	}
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_lock.Dispose();
 	}
 }

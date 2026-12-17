@@ -7,9 +7,7 @@ namespace Wtq;
 /// </summary>
 // TODO: Better name.
 // TODO: Class desperately needs unit tests.
-//
-// - background service so it gets constructed on start
-public sealed class WtqService : WtqBackgroundService
+public sealed class WtqService : WtqBackgroundService, IDisposable
 {
 	private readonly ILogger _log = Log.For<WtqService>();
 
@@ -23,6 +21,7 @@ public sealed class WtqService : WtqBackgroundService
 	/// the top of the stack (when pulling up an app to the top of the stack).
 	/// </summary>
 	private readonly List<(WtqWindow Window, WtqApp? App)> _previouslyFocussedApps = new(10);
+	private int _isDisposed;
 
 	public WtqService(IWtqAppRepo appRepo, IWtqBus bus)
 	{
@@ -33,24 +32,16 @@ public sealed class WtqService : WtqBackgroundService
 		_bus.OnEvent<WtqWindowFocusChangedEvent>(OnWindowFocusChangedEventAsync);
 	}
 
-	protected override void OnDispose()
+	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_lock.Dispose();
 	}
-
-	// public override Task StartAsync(CancellationToken cancellationToken)
-	// {
-	// 	// TODO: This class is only a background service so it's forced to be constructed by DI. Check if that's still the case.
-	// 	// TODO: Currently necessary to make sure this service is constructed.
-	// 	// Maybe remove IHostedService and manually resolve this type on app startup?
-	// 	return Task.CompletedTask;
-	// }
-
-	/// <summary>
-	/// Doesn't do anything after event subscription.
-	/// </summary>
-	// protected override async Task ExecuteAsync(CancellationToken stoppingToken) =>
-	// 	await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).NoThrowAwaitable();
 
 	/// <summary>
 	/// Handles "toggle" events, e.g. where the user pressed a hotkey.
