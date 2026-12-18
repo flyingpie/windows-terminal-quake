@@ -14,7 +14,6 @@ public sealed class WtqFocusTracker : WtqBackgroundService, IDisposable
 	private readonly IWtqBus _bus;
 	private readonly IWtqWindowService _windowService;
 	private WtqWindow? _prev;
-	private readonly CancellationTokenSource _cts = new();
 
 	private int _isDisposed;
 
