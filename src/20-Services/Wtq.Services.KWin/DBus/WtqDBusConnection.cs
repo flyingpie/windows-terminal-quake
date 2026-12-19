@@ -1,60 +1,62 @@
 using Tmds.DBus;
-using Address = Tmds.DBus.Protocol.DBusAddress;
-using Connection = Tmds.DBus.Protocol.DBusConnection;
+using Tmds.DBus.Protocol;
 
 namespace Wtq.Services.KWin.DBus;
 
-/// <inheritdoc cref="IDBusConnection"/>
-internal sealed class DBusConnection : IDBusConnection, IDisposable
+/// <summary>
+/// Wraps both a client- and a server connection to DBus.<br/>
+/// The client connection is used for sending requests to DBus, the server one is used to register the WTQ DBus object.
+/// </summary>
+internal sealed class WtqDBusConnection : IDisposable
 {
-	private readonly ILogger _log = Log.For<DBusConnection>();
+	private readonly ILogger _log = Log.For<WtqDBusConnection>();
 
 	/// <summary>
 	/// Client connection, used to send requests to DBus.
 	/// </summary>
-	private readonly Connection _clientConnection;
+	private readonly DBusConnection _clientConnection = new(Address.Session!);
 
 	/// <summary>
-	/// Server connection, used to register DBus objects.
+	/// Server connection, used to register the WTQ DBus object.
 	/// </summary>
-	private readonly Tmds.DBus.Connection _serverConnection;
+	private readonly Connection _serverConnection = new(Address.Session!);
 
 	private Generated.KWinService? _kwinService;
 	private Generated.KWin? _kwin;
 	private Generated.Scripting? _scripting;
 	private int _isDisposed;
 
-	public DBusConnection()
-		: this(Address.Session) { }
-
-	public DBusConnection(string? address)
+	public async Task ConnectAsync(CancellationToken ct = default)
 	{
-		Guard.Against.NullOrWhiteSpace(address);
+		_log.LogInformation("Setting up DBus connection");
 
-		_log.LogInformation("Setting up DBus using address {Address}", address);
+		var start = Stopwatch.GetTimestamp();
+		await _clientConnection.ConnectAsync().NoCtx();
+		_log.LogInformation(
+			"DBus client connection ready, took {Elapsed}",
+			Stopwatch.GetElapsedTime(start)
+		);
 
-		_clientConnection = new Connection(address);
-		_serverConnection = new Tmds.DBus.Connection(address);
+		start = Stopwatch.GetTimestamp();
+		await _serverConnection.ConnectAsync().NoCtx();
+		_log.LogInformation(
+			"DBus server connection ready, took {Elapsed}",
+			Stopwatch.GetElapsedTime(start)
+		);
 	}
 
 	public async Task<Generated.KWinService> GetKWinServiceAsync()
 	{
-		await InitAsync().NoCtx();
-
 		return _kwinService ??= new Generated.KWinService(_clientConnection, "org.kde.KWin");
 	}
 
 	public async Task<Generated.KWin> GetKWinAsync()
 	{
-		await InitAsync().NoCtx();
-
 		return _kwin ??= (await GetKWinServiceAsync().NoCtx()).CreateKWin("/KWin");
 	}
 
 	public async Task<Generated.Scripting> GetScriptingAsync()
 	{
-		await InitAsync().NoCtx();
-
 		return _scripting ??= (await GetKWinServiceAsync().NoCtx()).CreateScripting("/Scripting");
 	}
 
@@ -75,11 +77,11 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 		_serverConnection.Dispose();
 	}
 
-	/// <inheritdoc/>
+	/// <summary>
+	/// Register an object that exposes methods that can be called by other processes.
+	/// </summary>
 	public async Task RegisterServiceAsync(string serviceName, IDBusObject serviceObject)
 	{
-		await InitAsync().NoCtx();
-
 		Guard.Against.NullOrWhiteSpace(serviceName);
 		Guard.Against.Null(serviceObject);
 
@@ -91,18 +93,5 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 
 		await _serverConnection.RegisterServiceAsync(serviceName).NoCtx();
 		await _serverConnection.RegisterObjectAsync(serviceObject).NoCtx();
-	}
-
-	private async Task InitAsync()
-	{
-		_log.LogInformation("Setting up DBus connections");
-
-		var sw = Stopwatch.StartNew();
-		await _clientConnection.ConnectAsync().NoCtx();
-		_log.LogInformation("DBus client connection ready, took {Elapsed}", sw.Elapsed);
-
-		sw.Restart();
-		await _serverConnection.ConnectAsync().NoCtx();
-		_log.LogInformation("DBus server connection ready, took {Elapsed}", sw.Elapsed);
 	}
 }

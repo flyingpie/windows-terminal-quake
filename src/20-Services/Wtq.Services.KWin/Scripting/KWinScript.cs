@@ -1,5 +1,8 @@
 namespace Wtq.Services.KWin.Scripting;
 
+/// <summary>
+/// A handle to a loaded script, used to unload on dispose.
+/// </summary>
 public sealed class KWinScript(Func<Task> onDispose) : System.IAsyncDisposable
 {
 	private readonly Func<Task> _onDispose = Guard.Against.Null(onDispose);

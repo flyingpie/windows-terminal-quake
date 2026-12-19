@@ -1,4 +1,3 @@
-using Wtq.Configuration;
 using Wtq.Services.KWin.Dto;
 
 namespace Wtq.Services.KWin;
@@ -8,48 +7,76 @@ namespace Wtq.Services.KWin;
 /// </summary>
 public interface IKWinClient
 {
-	Task BringToForegroundAsync(KWinWindow window, CancellationToken cancellationToken);
+	Action<KeySequence>? OnHotkeyPressed { get; set; }
 
-	Task<Point> GetCursorPosAsync(CancellationToken cancellationToken);
+	#region Cursor
 
-	Task<KWinSupportInformation> GetSupportInformationAsync(CancellationToken cancellationToken);
+	Task<Point> GetCursorPosAsync(CancellationToken ct = default);
 
-	Task<KWinWindow?> GetForegroundWindowAsync(CancellationToken cancellationToken);
+	#endregion Cursor
 
-	Task<KWinWindow?> GetWindowAsync(KWinWindow window, CancellationToken cancellationToken);
+	#region Misc
 
-	Task<ICollection<KWinWindow>> GetWindowListAsync(CancellationToken cancellationToken);
+	Task CleanUpAsync(CancellationToken ct = default);
 
-	Task MoveWindowAsync(KWinWindow window, Point location, CancellationToken cancellationToken);
+	#endregion
 
-	Task PinWindowAsync(KWinWindow window, Rectangle rect, CancellationToken cancellationToken);
+	#region Screens
 
-	Task RegisterHotkeyAsync(
+	Task<KWinSupportInformation> GetSupportInformationAsync(CancellationToken ct = default);
+
+	#endregion
+
+	#region Shortcuts
+
+	Task<IReadOnlyList<string>> GetShortcutNamesAsync(CancellationToken ct = default);
+
+	Task RegisterShortcutAsync(
 		string name,
 		string description,
 		KeySequence sequence,
-		CancellationToken cancellationToken
+		CancellationToken ct = default
 	);
 
-	Task ResizeWindowAsync(KWinWindow window, Size size, CancellationToken cancellationToken);
+	Task UnregisterShortcutAsync(string shortcutName, CancellationToken ct = default);
+
+	#endregion Shortcuts
+
+	#region Taskbar
 
 	Task SetTaskbarIconVisibleAsync(
 		KWinWindow window,
 		bool isVisible,
-		CancellationToken cancellationToken
+		CancellationToken ct = default
 	);
+
+	#endregion Taskbar
+
+	#region Windows
+
+	Task BringToForegroundAsync(KWinWindow window, CancellationToken ct = default);
+
+	Task<KWinWindow?> GetForegroundWindowAsync(CancellationToken ct = default);
+
+	Task<KWinWindow?> GetWindowAsync(KWinWindow window, CancellationToken ct = default);
+
+	Task<ICollection<KWinWindow>> GetWindowListAsync(CancellationToken ct = default);
+
+	Task MoveWindowAsync(KWinWindow window, Point location, CancellationToken ct = default);
+
+	Task PinWindowAsync(KWinWindow window, Rectangle rect, CancellationToken ct = default);
+
+	Task ResizeWindowAsync(KWinWindow window, Size size, CancellationToken ct = default);
 
 	Task SetWindowAlwaysOnTopAsync(
 		KWinWindow window,
 		bool isAlwaysOnTop,
-		CancellationToken cancellationToken
+		CancellationToken ct = default
 	);
 
-	Task SetWindowOpacityAsync(
-		KWinWindow window,
-		float opacity,
-		CancellationToken cancellationToken
-	);
+	Task SetWindowOpacityAsync(KWinWindow window, float opacity, CancellationToken ct = default);
 
-	Task UnpinWindowAsync(KWinWindow window, CancellationToken cancellationToken);
+	Task UnpinWindowAsync(KWinWindow window, CancellationToken ct = default);
+
+	#endregion Windows
 }

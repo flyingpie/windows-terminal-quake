@@ -8,5 +8,5 @@ namespace Wtq.Services.KWin.Dto;
 public class KWinGetWindowListResponse
 {
 	[JsonPropertyName("windows")]
-	public ICollection<KWinWindow> Windows { get; set; } = [];
+	public ICollection<KWinWindow> Windows { get; } = [];
 }

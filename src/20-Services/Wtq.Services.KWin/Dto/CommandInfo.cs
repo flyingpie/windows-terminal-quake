@@ -10,7 +10,7 @@ public class CommandInfo(string type)
 	public static readonly CommandInfo Stopping = new("STOPPING");
 
 	/// <summary>
-	/// The command we want to execute, like "get window list" and "set window opacity".
+	/// The command we want to execute, like "get window list" or "set window opacity".
 	/// </summary>
 	[JsonPropertyName("type")]
 	public string Type { get; } = Guard.Against.NullOrWhiteSpace(type);
