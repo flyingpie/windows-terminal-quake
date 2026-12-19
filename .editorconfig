@@ -18,8 +18,6 @@ stylecop.ordering.memberKindOrder = class, enum, field, property, constructor, m
 dotnet_diagnostic.severity = warning
 
 # TODO: Enable
-# dotnet_diagnostic.CA1001.severity		= suggestion	# Warning SA1649 : File name should match first type name (https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1649.md)
-
 dotnet_diagnostic.CA1001.severity		= suggestion	# Type 'Debouncer' owns disposable field(s) '_cancellationTokenSource' but is not disposable (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1001) [/home/marco/workspace/flyingpie/wtq_1/src/10-Core/Wtq/Wtq.csproj]
 dotnet_diagnostic.CA1002.severity		= suggestion	# Change 'List<GetAppsEndpoint.WtqAppVM>' in 'GetAppsEndpoint.ResponseVM.Apps' to use 'Collection<T>', 'ReadOnlyCollection<T>' or 'KeyedCollection<K,V>' (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1002) [/home/marco/workspace/flyingpie/wtq_1/src/20-Services/Wtq.Services.API/Wtq.Services.API.csproj]
 dotnet_diagnostic.CA1018.severity		= suggestion	# Specify AttributeUsage on ExampleValueAttribute (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1018) [/home/marco/workspace/flyingpie/wtq_1/src/10-Core/Wtq/Wtq.csproj]
@@ -114,6 +112,7 @@ dotnet_diagnostic.CA1308.severity		= none			# Normalize strings to uppercase
 dotnet_diagnostic.CA1824.severity		= none			# Mark assemblies with NeutralResourcesLanguageAttribute
 dotnet_diagnostic.CA1848.severity		= none			# Use the LoggerMessage delegates
 dotnet_diagnostic.CA1873.severity		= none			# Evaluation of this argument may be expensive and unnecessary if logging is disable
+dotnet_diagnostic.CA2007.severity		= none			# Do not directly await a Task
 dotnet_diagnostic.CA2008.severity		= none			# Do not create tasks without passing a TaskScheduler
 dotnet_diagnostic.CA2237.severity		= none			# Mark ISerializable types with serializable
 dotnet_diagnostic.CS1591.severity		= none			# Missing XML comment for publicly visible type or member
