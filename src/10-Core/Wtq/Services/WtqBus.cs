@@ -49,7 +49,7 @@ public class WtqBus : IWtqBus
 			{
 				try
 				{
-					await reg.OnEvent(eventType).NoCtx();
+					await reg.OnEvent(eventType);
 				}
 				catch (Exception ex)
 				{

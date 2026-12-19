@@ -77,7 +77,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		_log.LogInformation("Registering hotkeys");
 
 		// Make this part thread-safe.
-		using var l = await _lock.WaitAsync(cancellationToken).NoCtx();
+		using var l = await _lock.WaitAsync(cancellationToken);
 
 		// Reset all shortcuts.
 		await UnregisterAllAsync(cancellationToken);
@@ -105,7 +105,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 
 		foreach (var kwinShortcutName in kwinShortcutNames)
 		{
-			if (await _kGlobalAccel.UnregisterAsync("kwin", kwinShortcutName).NoCtx())
+			if (await _kGlobalAccel.UnregisterAsync("kwin", kwinShortcutName))
 			{
 				_log.LogDebug("Unregistered {Name}", kwinShortcutName);
 			}
@@ -116,12 +116,12 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		}
 
 		// Some GC-like flush.
-		await _kwinComponent.CleanUpAsync().NoCtx();
+		await _kwinComponent.CleanUpAsync();
 	}
 
 	public override async Task StartAsync(CancellationToken ct = default)
 	{
-		var kwinService = await _dbus.GetKWinServiceAsync().NoCtx();
+		var kwinService = await _dbus.GetKWinServiceAsync();
 		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
 		_kwinComponent = kwinService.CreateComponent("/component/kwin");
 
@@ -156,7 +156,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 
 			_log.LogInformation("Registering global hotkey '{Key}' with id '{Id}'", hk, id);
 
-			await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken).NoCtx();
+			await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken);
 		}
 	}
 
@@ -181,9 +181,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 					app
 				);
 
-				await _kwinClient
-					.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken)
-					.NoCtx();
+				await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken);
 			}
 		}
 	}

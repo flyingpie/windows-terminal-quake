@@ -97,8 +97,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 				.Task.WithCancellation(ct)
 				.WithTimeout(
 					Debugger.IsAttached ? TimeSpan.FromMinutes(60) : TimeSpan.FromSeconds(1)
-				)
-				.NoCtx();
+				);
 		}
 		catch (TaskCanceledException)
 		{
@@ -128,7 +127,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 			}
 
 			// If not, wait for one to be queued.
-			await _res.WaitAsync(_cts.Token).NoCtx();
+			await _res.WaitAsync(_cts.Token);
 		}
 
 		_log.LogTrace("Sending 'STOPPING' command to KWin script");
@@ -218,7 +217,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 		_log.LogInformation("Setting up WTQ DBus service");
 
 		// Register this object as a DBus service.
-		await _dbus.RegisterServiceAsync(ServiceName, this).NoCtx();
+		await _dbus.RegisterServiceAsync(ServiceName, this);
 
 		// Load KWin script.
 		// Note that we're copying the KWin script to the cache dir, as that will be available to both the host and the sandbox, in the case we're running as a Flatpak.
@@ -231,7 +230,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 
 		File.Copy(_pathToWtqKwinJsSrc, _pathToWtqKwinJsCache, overwrite: true);
 
-		_script = await _scriptService.LoadScriptAsync(_pathToWtqKwinJsCache).NoCtx();
+		_script = await _scriptService.LoadScriptAsync(_pathToWtqKwinJsCache);
 
 		_ = Task.Run(async () =>
 		{

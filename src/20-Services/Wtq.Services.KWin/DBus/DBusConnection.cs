@@ -39,23 +39,23 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 
 	public async Task<Generated.KWinService> GetKWinServiceAsync()
 	{
-		await InitAsync().NoCtx();
+		await InitAsync();
 
 		return _kwinService ??= new Generated.KWinService(_clientConnection, "org.kde.KWin");
 	}
 
 	public async Task<Generated.KWin> GetKWinAsync()
 	{
-		await InitAsync().NoCtx();
+		await InitAsync();
 
-		return _kwin ??= (await GetKWinServiceAsync().NoCtx()).CreateKWin("/KWin");
+		return _kwin ??= (await GetKWinServiceAsync()).CreateKWin("/KWin");
 	}
 
 	public async Task<Generated.Scripting> GetScriptingAsync()
 	{
-		await InitAsync().NoCtx();
+		await InitAsync();
 
-		return _scripting ??= (await GetKWinServiceAsync().NoCtx()).CreateScripting("/Scripting");
+		return _scripting ??= (await GetKWinServiceAsync()).CreateScripting("/Scripting");
 	}
 
 	/// <summary>
@@ -78,7 +78,7 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 	/// <inheritdoc/>
 	public async Task RegisterServiceAsync(string serviceName, IDBusObject serviceObject)
 	{
-		await InitAsync().NoCtx();
+		await InitAsync();
 
 		Guard.Against.NullOrWhiteSpace(serviceName);
 		Guard.Against.Null(serviceObject);
@@ -89,8 +89,8 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 			serviceObject
 		);
 
-		await _serverConnection.RegisterServiceAsync(serviceName).NoCtx();
-		await _serverConnection.RegisterObjectAsync(serviceObject).NoCtx();
+		await _serverConnection.RegisterServiceAsync(serviceName);
+		await _serverConnection.RegisterObjectAsync(serviceObject);
 	}
 
 	private async Task InitAsync()
@@ -98,11 +98,11 @@ internal sealed class DBusConnection : IDBusConnection, IDisposable
 		_log.LogInformation("Setting up DBus connections");
 
 		var sw = Stopwatch.StartNew();
-		await _clientConnection.ConnectAsync().NoCtx();
+		await _clientConnection.ConnectAsync();
 		_log.LogInformation("DBus client connection ready, took {Elapsed}", sw.Elapsed);
 
 		sw.Restart();
-		await _serverConnection.ConnectAsync().NoCtx();
+		await _serverConnection.ConnectAsync();
 		_log.LogInformation("DBus server connection ready, took {Elapsed}", sw.Elapsed);
 	}
 }

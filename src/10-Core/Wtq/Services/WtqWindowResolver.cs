@@ -17,15 +17,15 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 		switch (attachMode)
 		{
 			case AttachMode.Manual:
-				return await ManualAsync(opts).NoCtx();
+				return await ManualAsync(opts);
 
 			case AttachMode.Find:
-				return await FindOrStartAsync(opts, false).NoCtx();
+				return await FindOrStartAsync(opts, false);
 
 			default:
 			case AttachMode.FindOrStart:
 			case AttachMode.None:
-				return await FindOrStartAsync(opts, allowStartNew).NoCtx();
+				return await FindOrStartAsync(opts, allowStartNew);
 		}
 	}
 
@@ -39,7 +39,7 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 		);
 
 		// Look for an existing window first.
-		var window1 = await FindWindowAsync(opts, CancellationToken.None).NoCtx();
+		var window1 = await FindWindowAsync(opts, CancellationToken.None);
 		if (window1 != null)
 		{
 			// If we got one, great, return it.
@@ -59,7 +59,7 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 
 		try
 		{
-			await _windowService.CreateAsync(opts, CancellationToken.None).NoCtx();
+			await _windowService.CreateAsync(opts, CancellationToken.None);
 		}
 		catch (Exception ex)
 		{
@@ -75,10 +75,10 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 		for (var attempt = 0; attempt < 5; attempt++)
 		{
 			// Look for our newly created window.
-			var window2 = await FindWindowAsync(opts, CancellationToken.None).NoCtx();
+			var window2 = await FindWindowAsync(opts, CancellationToken.None);
 			if (window2 == null)
 			{
-				await Task.Delay(250).NoCtx();
+				await Task.Delay(250);
 				continue;
 			}
 
@@ -97,7 +97,7 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 			opts
 		);
 
-		var window = await _windowService.GetForegroundWindowAsync(CancellationToken.None).NoCtx();
+		var window = await _windowService.GetForegroundWindowAsync(CancellationToken.None);
 
 		if (window != null)
 		{
@@ -114,7 +114,7 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 	private async Task<WtqWindow?> FindWindowAsync(WtqAppOptions opts, CancellationToken ct)
 	{
 		// Find windows that match the criteria as specified by the app options.
-		var matchingWindows = await _windowService.FindWindowsAsync(opts, ct).NoCtx();
+		var matchingWindows = await _windowService.FindWindowsAsync(opts, ct);
 
 		// Warn if we found more than 1.
 		if (matchingWindows.Count > 1)

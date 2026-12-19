@@ -17,20 +17,16 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 
 	public async Task BringToForegroundAsync(KWinWindow window, CancellationToken cancellationToken)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"BRING_WINDOW_TO_FOREGROUND",
-				new { internalId = window.InternalId },
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"BRING_WINDOW_TO_FOREGROUND",
+			new { internalId = window.InternalId },
+			cancellationToken
+		);
 	}
 
 	public async Task<Point> GetCursorPosAsync(CancellationToken cancellationToken)
 	{
-		return (
-			await _wtqBusObj.SendCommandAsync("GET_CURSOR_POS", null, cancellationToken).NoCtx()
-		)
+		return (await _wtqBusObj.SendCommandAsync("GET_CURSOR_POS", null, cancellationToken))
 			.GetParamsAs<KWinPoint>()
 			.ToPoint();
 	}
@@ -38,9 +34,7 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 	public async Task<KWinWindow?> GetForegroundWindowAsync(CancellationToken cancellationToken)
 	{
 		return (
-			await _wtqBusObj
-				.SendCommandAsync("GET_FOREGROUND_WINDOW", null, cancellationToken)
-				.NoCtx()
+			await _wtqBusObj.SendCommandAsync("GET_FOREGROUND_WINDOW", null, cancellationToken)
 		).GetParamsAs<KWinWindow>();
 	}
 
@@ -48,9 +42,9 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		var kwin = await _dbus.GetKWinAsync().NoCtx();
+		var kwin = await _dbus.GetKWinAsync();
 
-		var supportInfStr = await kwin.SupportInformationAsync().NoCtx();
+		var supportInfStr = await kwin.SupportInformationAsync();
 
 		return KWinSupportInformation.Parse(supportInfStr);
 	}
@@ -60,13 +54,11 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		var resp = await _wtqBusObj
-			.SendCommandAsync(
-				"GET_WINDOW",
-				new { internalId = window.InternalId },
-				cancellationToken
-			)
-			.NoCtx();
+		var resp = await _wtqBusObj.SendCommandAsync(
+			"GET_WINDOW",
+			new { internalId = window.InternalId },
+			cancellationToken
+		);
 
 		return resp.GetParamsAs<KWinWindow>();
 	}
@@ -75,9 +67,7 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		var resp = await _wtqBusObj
-			.SendCommandAsync("GET_WINDOW_LIST", null, cancellationToken)
-			.NoCtx();
+		var resp = await _wtqBusObj.SendCommandAsync("GET_WINDOW_LIST", null, cancellationToken);
 
 		return resp.GetParamsAs<KWinGetWindowListResponse>().Windows;
 	}
@@ -88,18 +78,16 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"MOVE_WINDOW",
-				new
-				{
-					internalId = window.InternalId,
-					x = location.X,
-					y = location.Y,
-				},
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"MOVE_WINDOW",
+			new
+			{
+				internalId = window.InternalId,
+				x = location.X,
+				y = location.Y,
+			},
+			cancellationToken
+		);
 	}
 
 	public async Task PinWindowAsync(
@@ -108,20 +96,18 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"PIN_WINDOW",
-				new
-				{
-					internalId = window.InternalId,
-					x = rect.X,
-					y = rect.Y,
-					width = rect.Width,
-					height = rect.Height,
-				},
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"PIN_WINDOW",
+			new
+			{
+				internalId = window.InternalId,
+				x = rect.X,
+				y = rect.Y,
+				width = rect.Width,
+				height = rect.Height,
+			},
+			cancellationToken
+		);
 	}
 
 	public async Task RegisterHotkeyAsync(
@@ -131,23 +117,21 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				new("REGISTER_HOT_KEY")
+		_ = await _wtqBusObj.SendCommandAsync(
+			new("REGISTER_HOT_KEY")
+			{
+				Params = new
 				{
-					Params = new
-					{
-						name = name,
-						title = description,
-						sequence = sequence.ToKWinString(),
-						mod = sequence.Modifiers.ToString(),
-						keyChar = sequence.KeyChar ?? string.Empty,
-						keyCode = sequence.KeyCode.ToString(),
-					},
+					name = name,
+					title = description,
+					sequence = sequence.ToKWinString(),
+					mod = sequence.Modifiers.ToString(),
+					keyChar = sequence.KeyChar ?? string.Empty,
+					keyCode = sequence.KeyCode.ToString(),
 				},
-				cancellationToken
-			)
-			.NoCtx();
+			},
+			cancellationToken
+		);
 	}
 
 	public async Task ResizeWindowAsync(
@@ -156,18 +140,16 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"RESIZE_WINDOW",
-				new
-				{
-					internalId = window.InternalId,
-					width = size.Width,
-					height = size.Height,
-				},
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"RESIZE_WINDOW",
+			new
+			{
+				internalId = window.InternalId,
+				width = size.Width,
+				height = size.Height,
+			},
+			cancellationToken
+		);
 	}
 
 	public async Task SetTaskbarIconVisibleAsync(
@@ -176,13 +158,11 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"SET_WINDOW_TASKBAR_ICON_VISIBLE",
-				new { internalId = window.InternalId, isVisible = JsUtils.ToJsBoolean(isVisible) },
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"SET_WINDOW_TASKBAR_ICON_VISIBLE",
+			new { internalId = window.InternalId, isVisible = JsUtils.ToJsBoolean(isVisible) },
+			cancellationToken
+		);
 	}
 
 	public async Task SetWindowAlwaysOnTopAsync(
@@ -191,17 +171,15 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"SET_WINDOW_ALWAYS_ON_TOP",
-				new
-				{
-					internalId = window.InternalId,
-					isAlwaysOnTop = JsUtils.ToJsBoolean(isAlwaysOnTop),
-				},
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"SET_WINDOW_ALWAYS_ON_TOP",
+			new
+			{
+				internalId = window.InternalId,
+				isAlwaysOnTop = JsUtils.ToJsBoolean(isAlwaysOnTop),
+			},
+			cancellationToken
+		);
 	}
 
 	public async Task SetWindowOpacityAsync(
@@ -210,23 +188,19 @@ internal sealed class KWinClientV2(IDBusConnection dbus, WtqDBusObject wtqBusObj
 		CancellationToken cancellationToken
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"SET_WINDOW_OPACITY",
-				new { internalId = window.InternalId, opacity = opacity },
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"SET_WINDOW_OPACITY",
+			new { internalId = window.InternalId, opacity = opacity },
+			cancellationToken
+		);
 	}
 
 	public async Task UnpinWindowAsync(KWinWindow window, CancellationToken cancellationToken)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"UNPIN_WINDOW",
-				new { internalId = window.InternalId },
-				cancellationToken
-			)
-			.NoCtx();
+		_ = await _wtqBusObj.SendCommandAsync(
+			"UNPIN_WINDOW",
+			new { internalId = window.InternalId },
+			cancellationToken
+		);
 	}
 }

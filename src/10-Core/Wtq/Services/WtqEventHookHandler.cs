@@ -70,7 +70,7 @@ public class WtqEventHookHandler : WtqBackgroundService
 			// Also include the name of the event as a property.
 			envVars["EventName"] = eventName;
 
-			await hook.ExecuteAsync(envVars).NoCtx();
+			await hook.ExecuteAsync(envVars);
 
 			// Stop execution if we've found a matching event hook.
 			break;

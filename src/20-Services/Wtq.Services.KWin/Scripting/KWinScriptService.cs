@@ -15,11 +15,11 @@ internal sealed class KWinScriptService(IDBusConnection dbus) : IKWinScriptServi
 
 		var id = Path.GetFileName(path);
 
-		var scr = await _dbus.GetScriptingAsync().NoCtx();
+		var scr = await _dbus.GetScriptingAsync();
 
-		if (await scr.IsScriptLoadedAsync(id).NoCtx())
+		if (await scr.IsScriptLoadedAsync(id))
 		{
-			await scr.UnloadScriptAsync(id).NoCtx();
+			await scr.UnloadScriptAsync(id);
 		}
 
 		_log.LogDebug("Loading KWin script from path '{Path}'", path);
@@ -29,8 +29,8 @@ internal sealed class KWinScriptService(IDBusConnection dbus) : IKWinScriptServi
 			throw new WtqException($"No such script file at path '{path}'.");
 		}
 
-		await scr.LoadScriptAsync(path, id).NoCtx();
-		await scr.StartAsync().NoCtx();
+		await scr.LoadScriptAsync(path, id);
+		await scr.StartAsync();
 
 		return new KWinScript(() => scr.UnloadScriptAsync(id));
 	}

@@ -36,7 +36,7 @@ public sealed class WtqTween(IOptionsMonitor<WtqOptions> opts) : IWtqTween
 
 		var frameCount = 0;
 
-		await move(src).NoCtx();
+		await move(src);
 
 		while (swTotal.ElapsedMilliseconds < durationMs)
 		{
@@ -53,7 +53,7 @@ public sealed class WtqTween(IOptionsMonitor<WtqOptions> opts) : IWtqTween
 			// Find out why and fix that.
 			var current = MathUtils.Lerp(src, dst, progress);
 
-			await move(current).NoCtx();
+			await move(current);
 
 			// Wait for the frame to end.
 			var waitMs = frameTimeMs - swFrame.ElapsedMilliseconds;
@@ -64,7 +64,7 @@ public sealed class WtqTween(IOptionsMonitor<WtqOptions> opts) : IWtqTween
 		}
 
 		// To ensure we end up in exactly the correct final position.
-		await move(dst).NoCtx();
+		await move(dst);
 
 		_log.LogDebug(
 			"Tween complete, took {Actual}ms of target {Target}ms, across {FrameCount} frames",

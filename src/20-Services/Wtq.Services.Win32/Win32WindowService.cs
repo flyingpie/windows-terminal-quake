@@ -17,7 +17,7 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 	{
 		Guard.Against.Null(opts);
 
-		await InitAsync().NoCtx();
+		await InitAsync();
 
 		await CreateProcessAsync(opts).ConfigureAwait(false);
 	}
@@ -41,9 +41,9 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 	{
 		Guard.Against.Null(opts);
 
-		await InitAsync().NoCtx();
+		await InitAsync();
 
-		var allWindows = await GetWindowsAsync(cancellationToken).NoCtx();
+		var allWindows = await GetWindowsAsync(cancellationToken);
 
 		// TODO: Logging
 
@@ -57,7 +57,7 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 	public async Task<WtqWindow?> GetForegroundWindowAsync(CancellationToken cancellationToken)
 	{
-		await InitAsync().NoCtx();
+		await InitAsync();
 
 		try
 		{
@@ -110,16 +110,16 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 	public async Task<ICollection<WtqWindow>> GetWindowsAsync(CancellationToken cancellationToken)
 	{
-		await InitAsync().NoCtx();
+		await InitAsync();
 
-		await UpdateProcessesAsync().NoCtx();
+		await UpdateProcessesAsync();
 
 		return _processes;
 	}
 
 	private async Task CreateProcessAsync(WtqAppOptions opts)
 	{
-		await InitAsync().NoCtx();
+		await InitAsync();
 
 		_log.LogInformation("Creating process for app '{App}'", opts);
 
@@ -172,12 +172,12 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 			throw new WtqException($"Error starting process for app '{opts}': {ex.Message}", ex);
 		}
 
-		await UpdateProcessesAsync(force: true).NoCtx();
+		await UpdateProcessesAsync(force: true);
 	}
 
 	private async Task InitAsync()
 	{
-		await _initLock.InitAsync(() => UpdateProcessesAsync()).NoCtx();
+		await _initLock.InitAsync(() => UpdateProcessesAsync());
 	}
 
 	private async Task UpdateProcessesAsync(bool force = false)
@@ -190,7 +190,7 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 		try
 		{
-			await _lock.WaitAsync().NoCtx();
+			await _lock.WaitAsync();
 
 			if (!force && _nextLookup > DateTimeOffset.UtcNow)
 			{

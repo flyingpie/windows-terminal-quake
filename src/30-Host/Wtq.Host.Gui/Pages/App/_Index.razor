@@ -37,7 +37,7 @@
 
 	private async Task SaveAsync()
 	{
-		await SaveService.SaveAsync(GlobalOpts).NoCtx();
+		await SaveService.SaveAsync(GlobalOpts);
 
 		NotificationService.Notify(NotificationSeverity.Info, "Settings saved");
 	}

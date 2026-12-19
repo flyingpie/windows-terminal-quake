@@ -81,7 +81,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 
 		// TODO: Make setting for "allowStartNew"? As in, allow starting apps on WTQ first start?
 		// "StartApps": "OnWtqStart | OnHotkeyPress"
-		await UpdateAppsAsync(allowStartNew: true).NoCtx();
+		await UpdateAppsAsync(allowStartNew: true);
 
 		_ = Task.Run(
 			async () =>
@@ -166,7 +166,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 			var app = GetOrCreate(opt);
 
 			// Update the app's local state, which may include starting a new process.
-			await app.UpdateLocalAppStateAsync(allowStartNew).NoCtx();
+			await app.UpdateLocalAppStateAsync(allowStartNew);
 		}
 
 		// Remove app handles for dropped options.
@@ -180,7 +180,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 
 			_log.LogInformation("Dropped options {Options}, removing app handle {App}", opt, app);
 
-			await app.Value.DisposeAsync().NoCtx();
+			await app.Value.DisposeAsync();
 
 			if (!_apps.TryRemove(app.Key, out _))
 			{

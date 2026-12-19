@@ -22,7 +22,7 @@ public class Debouncer
 			{
 				try
 				{
-					await Task.Delay(_delayMilliseconds, token).NoCtx();
+					await Task.Delay(_delayMilliseconds, token);
 					if (!token.IsCancellationRequested)
 					{
 						await action();

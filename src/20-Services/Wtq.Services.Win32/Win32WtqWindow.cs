@@ -219,7 +219,7 @@ public sealed class Win32WtqWindow : WtqWindow
 	public override async Task SetLocationAsync(Point location)
 	{
 		// Get current window rect.
-		var rect = await GetWindowRectAsync().NoCtx();
+		var rect = await GetWindowRectAsync();
 
 		// Set new location.
 		rect.Location = location;
@@ -242,7 +242,7 @@ public sealed class Win32WtqWindow : WtqWindow
 		}
 
 		// Get current window rect.
-		var rect = await GetWindowRectAsync().NoCtx();
+		var rect = await GetWindowRectAsync();
 
 		// Set new size.
 		rect.Size = size;
