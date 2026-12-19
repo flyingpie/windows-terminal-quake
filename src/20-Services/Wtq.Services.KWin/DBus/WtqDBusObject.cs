@@ -1,61 +1,47 @@
 using System.Text.Json;
 using Tmds.DBus;
-using Wtq.Events;
 using Wtq.Services.KWin.Dto;
 using Wtq.Services.KWin.Exceptions;
-using Wtq.Services.KWin.Scripting;
+using IAsyncDisposable = System.IAsyncDisposable;
 
 namespace Wtq.Services.KWin.DBus;
 
-internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBusObject
+/// <summary>
+/// Registered with DBus as a service object, which the wtq.kwin.js script talks to.
+/// </summary>
+internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 {
-	private const string ServiceName = "nl.flyingpie.wtq.svc";
-
-	private static readonly ObjectPath _path = new("/wtq/kwin");
-
-	/// <summary>
-	/// Packaged KWin script, that's inside the WTQ binaries folder.
-	/// </summary>
-	private readonly string _pathToWtqKwinJsSrc;
-
-	/// <summary>
-	/// Path to KWin script in the XDG cache folder, that is reachable by both sandboxed WTQ, and KWin.<br/>
-	/// This is necessary when running WTQ as a Flatpak, where KWin can't see the files, since they're sandboxed.
-	/// </summary>
-	private readonly string _pathToWtqKwinJsCache;
+	private readonly ILogger _log = Log.For<WtqDBusObject>();
 
 	private readonly CancellationTokenSource _cts = new();
 	private readonly AsyncAutoResetEvent _res = new(false);
 	private readonly ConcurrentQueue<CommandInfo> _commandQueue = new();
 	private readonly ConcurrentDictionary<Guid, KWinResponseWaiter> _waiters = new();
-	private readonly ILogger _log = Log.For<WtqDBusObject>();
 
-	private readonly IWtqBus _bus;
-	private readonly IDBusConnection _dbus;
-	private readonly IKWinScriptService _scriptService;
-	private readonly IPlatformService _platformService;
+	private int _isDisposed;
 
-	private readonly List<Func<KeySequence, Task>> _onPressShortcutHandlers = [];
+	public ObjectPath ObjectPath => new("/wtq/kwin");
 
-	private KWinScript? _script;
+	public Action<KeySequence>? OnHotkeyPressed { get; set; }
 
-	public WtqDBusObject(
-		IDBusConnection dbus,
-		IKWinScriptService scriptService,
-		IPlatformService platformService,
-		IWtqBus bus
-	)
+	// public string ServiceName { get; } = Guard.Against.NullOrWhiteSpace(serviceName);
+
+	public async ValueTask DisposeAsync()
 	{
-		_bus = Guard.Against.Null(bus);
-		_dbus = Guard.Against.Null(dbus);
-		_platformService = Guard.Against.Null(platformService);
-		_scriptService = Guard.Against.Null(scriptService);
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
 
-		_pathToWtqKwinJsSrc = Path.Combine(_platformService.PathToAppDir, "wtq.kwin.js");
-		_pathToWtqKwinJsCache = Path.Combine(_platformService.PathToTempDir, "wtq.kwin.js");
+		// Send stopping command to wtq.kwin.js.
+		_log.LogTrace("Sending 'STOPPING' command to KWin script");
+		await SendCommandAsync(CommandInfo.Stopping, CancellationToken.None);
+
+		// Stop command loop.
+		await _cts.CancelAsync();
+		_cts.Dispose();
 	}
-
-	public ObjectPath ObjectPath => _path;
 
 	public Task LogAsync(string level, string msg)
 	{
@@ -68,7 +54,10 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 		string commandType,
 		object? parameters,
 		CancellationToken ct = default
-	) => SendCommandAsync(new CommandInfo(commandType) { Params = parameters }, ct);
+	)
+	{
+		return SendCommandAsync(new CommandInfo(commandType) { Params = parameters }, ct);
+	}
 
 	public async Task<ResponseInfo> SendCommandAsync(
 		CommandInfo cmdInfo,
@@ -117,21 +106,20 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 	/// <inheritdoc/>
 	public async Task<string> GetNextCommandAsync()
 	{
-		while (!_cts.IsCancellationRequested)
+		// See if we have a command on the queue to send back.
+		if (!_commandQueue.TryDequeue(out var cmdInfo))
 		{
-			// See if we have a command on the queue to send back.
-			if (_commandQueue.TryDequeue(out var cmdInfo))
-			{
-				_log.LogTrace("Send command '{Command}' to KWin", cmdInfo);
-				return JsonSerializer.Serialize(cmdInfo);
-			}
-
-			// If not, wait for one to be queued.
-			await _res.WaitAsync(_cts.Token);
+			_log.LogTrace("Send command '{Command}' to KWin", cmdInfo);
+			return JsonSerializer.Serialize(cmdInfo);
 		}
 
-		_log.LogTrace("Sending 'STOPPING' command to KWin script");
-		return JsonSerializer.Serialize(CommandInfo.Stopping);
+		// If not, wait for one to be queued and send a NOOP.
+		await _res.WaitAsync(_cts.Token)
+			.WithTimeout(TimeSpan.FromSeconds(10))
+			.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+		_log.LogTrace("Send command '{Command}' to KWin", cmdInfo);
+		return JsonSerializer.Serialize(CommandInfo.NoOp);
 	}
 
 	/// <inheritdoc/>
@@ -141,18 +129,7 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 
 		_log.LogTrace("Got response {Response}", respInfo);
 
-		var hasResponder = _waiters.TryGetValue(respInfo.ResponderId, out var responder);
-
-		if (!hasResponder)
-		{
-			_log.LogWarning(
-				"Could not find response waiter with id {ResponderId}",
-				respInfo.ResponderId
-			);
-			return Task.CompletedTask;
-		}
-
-		if (!_waiters.TryRemove(respInfo.ResponderId, out var waiter))
+		if (!_waiters.TryGetValue(respInfo.ResponderId, out var waiter))
 		{
 			_log.LogWarning(
 				"Could not find response waiter with id {ResponderId}",
@@ -163,25 +140,18 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 
 		if (respInfo.Exception != null)
 		{
-			waiter.SetException(respInfo.Exception);
+			waiter.TrySetException(respInfo.Exception);
 		}
 		else
 		{
-			waiter.SetResult(respInfo);
+			waiter.TrySetResult(respInfo);
 		}
 
 		return Task.CompletedTask;
 	}
 
-	public void OnPressShortcut(Func<KeySequence, Task> handler)
-	{
-		Guard.Against.Null(handler);
-
-		_onPressShortcutHandlers.Add(handler);
-	}
-
 	/// <inheritdoc/>
-	public async Task OnPressShortcutAsync(
+	public Task OnPressShortcutAsync(
 		string name,
 		string modStr,
 		string keyCharStr,
@@ -200,72 +170,8 @@ internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBu
 		Enum.TryParse<KeyModifiers>(modStr, ignoreCase: true, out var mod);
 		Enum.TryParse<KeyCode>(keyCodeStr, ignoreCase: true, out var key);
 
-		var keySeq = new KeySequence(mod, keyCharStr, key);
-
-		await Task.WhenAll(_onPressShortcutHandlers.Select(h => h(keySeq)));
-	}
-
-	public Task ToggleAppAsync(string appName)
-	{
-		_bus.Publish(new WtqAppToggledEvent(appName));
+		OnHotkeyPressed?.Invoke(new KeySequence(mod, keyCharStr, key));
 
 		return Task.CompletedTask;
-	}
-
-	public override async Task InitAsync(CancellationToken ct = default)
-	{
-		_log.LogInformation("Setting up WTQ DBus service");
-
-		// Register this object as a DBus service.
-		await _dbus.RegisterServiceAsync(ServiceName, this);
-
-		// Load KWin script.
-		// Note that we're copying the KWin script to the cache dir, as that will be available to both the host and the sandbox, in the case we're running as a Flatpak.
-		// For non-Flatpak, we could use the path to the KWin script directly, but that cannot be seen by KWin since KWin can't see in our sandbox.
-		_log.LogDebug(
-			"Copying KWin script from '{Src}' to '{Dst}'",
-			_pathToWtqKwinJsSrc,
-			_pathToWtqKwinJsCache
-		);
-
-		File.Copy(_pathToWtqKwinJsSrc, _pathToWtqKwinJsCache, overwrite: true);
-
-		_script = await _scriptService.LoadScriptAsync(_pathToWtqKwinJsCache);
-
-		_ = Task.Run(async () =>
-		{
-			while (!_cts.IsCancellationRequested)
-			{
-				try
-				{
-					// The DBus calls from wtq.kwin need to get occasional commands, otherwise the request times out,
-					// and the connection is dropped.
-					await SendCommandAsync("NOOP", null, _cts.Token);
-				}
-				catch (Exception ex)
-				{
-					_log.LogError(ex, "Error running KWin NOOP: {Message}", ex.Message);
-				}
-
-				await Task.Delay(10_000, _cts.Token).NoThrowAwaitable(); // Timeout is after a minute or so.
-			}
-		});
-	}
-
-	public override async Task StopAsync(CancellationToken ct = default)
-	{
-		await _cts.CancelAsync();
-
-		if (_script is null)
-		{
-			return;
-		}
-
-		await _script!.DisposeAsync();
-	}
-
-	public void Dispose()
-	{
-		_cts.Dispose();
 	}
 }

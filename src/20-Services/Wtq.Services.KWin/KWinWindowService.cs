@@ -51,8 +51,6 @@ public class KWinWindowService(IKWinClient kwinClient, IPlatformService platform
 
 	public List<WtqWindowProperty> GetWindowProperties() =>
 		[
-#pragma warning disable SA1027 // Use tabs correctly
-
 			new("Filename", w => ((KWinWtqWindow)w).DesktopFileName),
 			new("WindowTitle", w => w.WindowTitle),
 			new("ResourceClass", w => ((KWinWtqWindow)w).ResourceClass),
@@ -64,7 +62,6 @@ public class KWinWindowService(IKWinClient kwinClient, IPlatformService platform
 			),
 			new("Size", w => ((KWinWtqWindow)w).FrameGeometry?.Size.ToShortString(), width: 50),
 			new("Id", w => w.Id, isVisible: false),
-#pragma warning restore SA1027 // Use tabs correctly
 		];
 
 	public async Task<ICollection<WtqWindow>> GetWindowsAsync(CancellationToken cancellationToken)

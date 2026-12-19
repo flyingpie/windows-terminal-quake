@@ -100,6 +100,7 @@ dotnet_diagnostic.VSTHRD002.severity	= suggestion	# Synchronously waiting on tas
 dotnet_diagnostic.VSTHRD003.severity	= suggestion	# Avoid awaiting or returning a Task representing work that was not started within your context as that can lead to deadlocks. [/home/marco/workspace/flyingpie/wtq_1/src/20-Services/Wtq.Services.KWin/Wtq.Services.KWin.csproj]
 
 # Disabled for this project.
+dotnet_diagnostic.CA2007.severity		= none
 dotnet_diagnostic.CA1014.severity		= none			# Mark assemblies with CLSCompliant
 dotnet_diagnostic.CA1031.severity		= none			# Do not catch general exception types
 dotnet_diagnostic.CA1032.severity		= none			# Implement standard exception constructors
