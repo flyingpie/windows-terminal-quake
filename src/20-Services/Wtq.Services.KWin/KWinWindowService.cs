@@ -30,7 +30,7 @@ public class KWinWindowService(IKWinClient kwinClient, IPlatformService platform
 
 		try
 		{
-			var clients = await GetWindowsAsync(cancellationToken).NoCtx();
+			var clients = await GetWindowsAsync(cancellationToken);
 
 			return clients.Where(c => c.Matches(opts)).ToList();
 		}
@@ -44,7 +44,7 @@ public class KWinWindowService(IKWinClient kwinClient, IPlatformService platform
 
 	public async Task<WtqWindow?> GetForegroundWindowAsync(CancellationToken cancellationToken)
 	{
-		var w = await _kwinClient.GetForegroundWindowAsync(cancellationToken).NoCtx();
+		var w = await _kwinClient.GetForegroundWindowAsync(cancellationToken);
 
 		return w != null ? new KWinWtqWindow(_kwinClient, w) : null;
 	}
@@ -66,7 +66,7 @@ public class KWinWindowService(IKWinClient kwinClient, IPlatformService platform
 
 	public async Task<ICollection<WtqWindow>> GetWindowsAsync(CancellationToken cancellationToken)
 	{
-		return (await _kwinClient.GetWindowListAsync(cancellationToken).NoCtx())
+		return (await _kwinClient.GetWindowListAsync(cancellationToken))
 			.Select(WtqWindow (c) => new KWinWtqWindow(_kwinClient, c))
 			.ToList();
 	}

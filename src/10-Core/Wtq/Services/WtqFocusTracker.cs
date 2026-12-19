@@ -75,7 +75,7 @@ public sealed class WtqFocusTracker : WtqBackgroundService, IDisposable
 	private async Task UpdateAsync(CancellationToken ct = default)
 	{
 		// Get current foreground window (could be null).
-		var curr = await _windowService.GetForegroundWindowAsync(ct).NoCtx();
+		var curr = await _windowService.GetForegroundWindowAsync(ct);
 
 		if (IsWtqGui(curr) && !IsWtqGui(_prev))
 		{

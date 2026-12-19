@@ -76,7 +76,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		_log.LogInformation("Registering hotkeys");
 
 		// Make this part thread-safe.
-		using var l = await _lock.WaitAsync(cancellationToken).NoCtx();
+		using var l = await _lock.WaitAsync(cancellationToken);
 
 		// Reset all shortcuts.
 		await UnregisterAllAsync(cancellationToken);

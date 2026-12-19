@@ -91,7 +91,7 @@ internal sealed class WtqDBusConnection : IDisposable
 			serviceObject
 		);
 
-		await _serverConnection.RegisterServiceAsync(serviceName).NoCtx();
-		await _serverConnection.RegisterObjectAsync(serviceObject).NoCtx();
+		await _serverConnection.RegisterServiceAsync(serviceName);
+		await _serverConnection.RegisterObjectAsync(serviceObject);
 	}
 }

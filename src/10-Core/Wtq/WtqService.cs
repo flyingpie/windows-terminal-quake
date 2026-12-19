@@ -57,7 +57,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		}
 
 		// Wait for service-wide lock.
-		using var l = await _lock.WaitOneSecondAsync().NoCtx();
+		using var l = await _lock.WaitOneSecondAsync();
 
 		// "Switching apps"
 		// If previously toggled apps (that are not the to-be-toggled app) are still open, close them first.
@@ -81,7 +81,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 
 			_bus.Publish(new WtqAppToggledOffEvent(open.Name, true));
 
-			await open.CloseAsync(ToggleModifiers.SwitchingApps).NoCtx();
+			await open.CloseAsync(ToggleModifiers.SwitchingApps);
 
 			isSwitching = true;
 		}
@@ -90,7 +90,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		{
 			_bus.Publish(new WtqAppToggledOnEvent(app.Name, true));
 
-			await app.OpenAsync(ToggleModifiers.SwitchingApps).NoCtx();
+			await app.OpenAsync(ToggleModifiers.SwitchingApps);
 			return;
 		}
 
@@ -122,10 +122,10 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			_bus.Publish(new WtqAppToggledOffEvent(app.Name, false));
 
 			// Close app.
-			await app.CloseAsync().NoCtx();
+			await app.CloseAsync();
 
 			// Bring focus back to last non-WTQ app.
-			await PopFocusAsync().NoCtx();
+			await PopFocusAsync();
 		}
 		// Toggling app ON
 		else
@@ -136,7 +136,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			_bus.Publish(new WtqAppToggledOnEvent(app.Name, false));
 
 			// Open app.
-			await app.OpenAsync().NoCtx();
+			await app.OpenAsync();
 		}
 	}
 
@@ -174,7 +174,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 				"Bringing back focus to previously-active window '{Window}'",
 				prev.Window
 			);
-			await prev.Window.BringToForegroundAsync().NoCtx();
+			await prev.Window.BringToForegroundAsync();
 			return;
 		}
 	}
@@ -188,7 +188,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		Guard.Against.Null(ev);
 
 		// Wait for service-wide lock.
-		using var l = await _lock.WaitOneSecondAsync().NoCtx();
+		using var l = await _lock.WaitOneSecondAsync();
 
 		// Look for apps that are attached to the windows that got- and lost focus, respectively.
 		var appGotFocus =
@@ -221,7 +221,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			}
 
 			_log.LogInformation("App '{App}' lost focus, closing", appLostFocus);
-			await appLostFocus.CloseAsync().NoCtx();
+			await appLostFocus.CloseAsync();
 		}
 	}
 }

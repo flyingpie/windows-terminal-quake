@@ -167,7 +167,7 @@ public sealed class Win32WindowService(IWin32 win32)
 			throw new WtqException($"Error starting process for app '{opts}': {ex.Message}", ex);
 		}
 
-		await UpdateProcessesAsync(force: true).NoCtx();
+		await UpdateProcessesAsync(force: true);
 	}
 
 	private async Task UpdateProcessesAsync(bool force = false)
@@ -180,7 +180,7 @@ public sealed class Win32WindowService(IWin32 win32)
 
 		try
 		{
-			await _lock.WaitAsync().NoCtx();
+			await _lock.WaitAsync();
 
 			if (!force && _nextLookup > DateTimeOffset.UtcNow)
 			{

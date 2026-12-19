@@ -17,6 +17,6 @@ public sealed class KWinScript(Func<Task> onDispose) : System.IAsyncDisposable
 			return;
 		}
 
-		await _onDispose().NoCtx();
+		await _onDispose();
 	}
 }
