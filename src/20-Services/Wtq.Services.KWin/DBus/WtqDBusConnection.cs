@@ -9,6 +9,10 @@ namespace Wtq.Services.KWin.DBus;
 /// </summary>
 internal sealed class WtqDBusConnection : IDisposable
 {
+	private static readonly WtqException NotConnectedException = new WtqException(
+		$"DBus connection not initialized, called '{nameof(ConnectAsync)}' first."
+	);
+
 	private readonly ILogger _log = Log.For<WtqDBusConnection>();
 
 	/// <summary>
@@ -21,43 +25,75 @@ internal sealed class WtqDBusConnection : IDisposable
 	/// </summary>
 	private readonly Connection _serverConnection = new(Address.Session!);
 
-	private Generated.KWinService? _kwinService;
-	private Generated.KWin? _kwin;
-	private Generated.Scripting? _scripting;
+	/// <summary>
+	/// Used to make sure we're connected before doing anything else.<br/>
+	/// Note that strictly speaking, we track whether we've run the connection routine,
+	/// not whether we're still connected right now.
+	/// </summary>
+	private bool _isConnected;
+
 	private int _isDisposed;
+
+	public Generated.KWin KWin
+	{
+		get => field ?? throw NotConnectedException;
+		private set;
+	}
+
+	public Generated.KGlobalAccel KGlobalAccel
+	{
+		get => field ?? throw NotConnectedException;
+		private set;
+	}
+
+	public Generated.Component KWinGlobalAccelComponent
+	{
+		get => field ?? throw NotConnectedException;
+		private set;
+	}
+
+	public Generated.KWinService KWinService
+	{
+		get => field ?? throw NotConnectedException;
+		private set;
+	}
+
+	public Generated.Scripting Scripting
+	{
+		get => field ?? throw NotConnectedException;
+		private set;
+	}
 
 	public async Task ConnectAsync(CancellationToken ct = default)
 	{
+		if (_isConnected)
+		{
+			throw new InvalidOperationException($"Already connected");
+		}
+
 		_log.LogInformation("Setting up DBus connection");
 
 		var start = Stopwatch.GetTimestamp();
-		await _clientConnection.ConnectAsync().NoCtx();
+		await _clientConnection.ConnectAsync();
 		_log.LogInformation(
 			"DBus client connection ready, took {Elapsed}",
 			Stopwatch.GetElapsedTime(start)
 		);
 
 		start = Stopwatch.GetTimestamp();
-		await _serverConnection.ConnectAsync().NoCtx();
+		await _serverConnection.ConnectAsync();
 		_log.LogInformation(
 			"DBus server connection ready, took {Elapsed}",
 			Stopwatch.GetElapsedTime(start)
 		);
-	}
 
-	public async Task<Generated.KWinService> GetKWinServiceAsync()
-	{
-		return _kwinService ??= new Generated.KWinService(_clientConnection, "org.kde.KWin");
-	}
+		KWinService = new Generated.KWinService(_clientConnection, "org.kde.KWin");
+		KWin = KWinService.CreateKWin("/KWin");
+		KWinGlobalAccelComponent = KWinService.CreateComponent("/component/kwin");
+		KGlobalAccel = KWinService.CreateKGlobalAccel("/kglobalaccel");
+		Scripting = KWinService.CreateScripting("/Scripting");
 
-	public async Task<Generated.KWin> GetKWinAsync()
-	{
-		return _kwin ??= (await GetKWinServiceAsync().NoCtx()).CreateKWin("/KWin");
-	}
-
-	public async Task<Generated.Scripting> GetScriptingAsync()
-	{
-		return _scripting ??= (await GetKWinServiceAsync().NoCtx()).CreateScripting("/Scripting");
+		_isConnected = true;
 	}
 
 	/// <summary>
@@ -65,6 +101,11 @@ internal sealed class WtqDBusConnection : IDisposable
 	/// </summary>
 	public void Dispose()
 	{
+		if (!_isConnected)
+		{
+			return;
+		}
+
 		// Dispose only once.
 		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
 		{
@@ -80,10 +121,19 @@ internal sealed class WtqDBusConnection : IDisposable
 	/// <summary>
 	/// Register an object that exposes methods that can be called by other processes.
 	/// </summary>
-	public async Task RegisterServiceAsync(string serviceName, IDBusObject serviceObject)
+	public async Task RegisterServiceAsync(
+		string serviceName,
+		IDBusObject serviceObject,
+		CancellationToken ct = default
+	)
 	{
 		Guard.Against.NullOrWhiteSpace(serviceName);
 		Guard.Against.Null(serviceObject);
+
+		if (!_isConnected)
+		{
+			throw NotConnectedException;
+		}
 
 		_log.LogInformation(
 			"Registering DBus service with name '{ServiceName}', and object '{ServiceObject}'",

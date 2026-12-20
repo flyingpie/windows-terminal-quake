@@ -13,18 +13,41 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 {
 	private readonly ILogger _log = Log.For<WtqDBusObject>();
 
+	/// <summary>
+	/// Used for early cancellation of the command queue.
+	/// </summary>
 	private readonly CancellationTokenSource _cts = new();
-	private readonly AsyncAutoResetEvent _res = new(false);
+
+	/// <summary>
+	/// Used to signal between commands coming in from WTQ and commands being processed by KWin.
+	/// </summary>
+	private readonly AsyncAutoResetEvent _cmdReset = new(false);
+
+	/// <summary>
+	/// Commands are stored here before being send to KWin.<br/>
+	/// The KWin script asks this DBus object for commands, which are served from this queue.
+	/// </summary>
 	private readonly ConcurrentQueue<CommandInfo> _commandQueue = new();
+
+	/// <summary>
+	/// Set of commands that are being processed by KWin, referenced by a per-command uuid.
+	/// </summary>
 	private readonly ConcurrentDictionary<Guid, KWinResponseWaiter> _waiters = new();
 
+	/// <summary>
+	/// Used for thread-safe disposal.
+	/// </summary>
 	private int _isDisposed;
 
+	/// <summary>
+	/// The path at which the object becomes available.
+	/// </summary>
 	public ObjectPath ObjectPath => new("/wtq/kwin");
 
+	/// <summary>
+	/// Fired when a registered hotkey is pressed.
+	/// </summary>
 	public Action<KeySequence>? OnHotkeyPressed { get; set; }
-
-	// public string ServiceName { get; } = Guard.Against.NullOrWhiteSpace(serviceName);
 
 	public async ValueTask DisposeAsync()
 	{
@@ -36,7 +59,7 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 
 		// Send stopping command to wtq.kwin.js.
 		_log.LogTrace("Sending 'STOPPING' command to KWin script");
-		await SendCommandAsync(CommandInfo.Stopping, CancellationToken.None);
+		await SendCommandAsync<int>(CommandInfo.Stopping, CancellationToken.None);
 
 		// Stop command loop.
 		await _cts.CancelAsync();
@@ -50,16 +73,38 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 		return Task.CompletedTask;
 	}
 
-	public Task<ResponseInfo> SendCommandAsync(
-		string commandType,
-		object? parameters,
-		CancellationToken ct = default
-	)
+	/// <inheritdoc/>
+	public async Task<string> GetNextCommandAsync()
 	{
-		return SendCommandAsync(new CommandInfo(commandType) { Params = parameters }, ct);
+		_log.LogDebug("Get next command");
+
+		// If we're asked to stop, send STOPPING to KWin.
+		if (_cts.IsCancellationRequested)
+		{
+			_log.LogTrace("Send command '{Command}' to KWin", CommandInfo.NoOp);
+			return JsonSerializer.Serialize(CommandInfo.NoOp);
+		}
+
+		// If a queued command is available, send that to KWin.
+		if (_commandQueue.TryDequeue(out var cmdInfo))
+		{
+			_log.LogTrace("Send command '{Command}' to KWin", cmdInfo);
+			return JsonSerializer.Serialize(cmdInfo);
+		}
+
+		// If no command is available, wait for the next one, or timeout.
+		await _cmdReset
+			.WaitAsync(_cts.Token)
+			.WithTimeout(TimeSpan.FromSeconds(10)) // Wait for a bit until we'll do a NOOP and try again.
+			.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing); // Don't throw on timeout.
+
+		// Before the next command queue iteration, send a NOOP.
+		// Combined with the timeout, we'll keep a stream of commands going, to prevent the DBus connection from timing out.
+		_log.LogTrace("Send command '{Command}' to KWin", cmdInfo);
+		return JsonSerializer.Serialize(CommandInfo.NoOp);
 	}
 
-	public async Task<ResponseInfo> SendCommandAsync(
+	public async Task<TResult> SendCommandAsync<TResult>(
 		CommandInfo cmdInfo,
 		CancellationToken ct = default
 	)
@@ -77,16 +122,25 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 
 		// Queue command
 		_commandQueue.Enqueue(cmdInfo);
-		_res.Set();
+		_cmdReset.Set();
 
 		// Wait for response
 		try
 		{
-			return await waiter
+			var result = await waiter
 				.Task.WithCancellation(ct)
 				.WithTimeout(
 					Debugger.IsAttached ? TimeSpan.FromMinutes(60) : TimeSpan.FromSeconds(1)
 				);
+
+			// Throw if the command resulted in an error
+			if (!string.IsNullOrWhiteSpace(result.ExceptionMessage))
+			{
+				throw new KWinException(result.ExceptionMessage);
+			}
+
+			// Return result as the requested type
+			return result.Params.Deserialize<TResult>(); // TODO: Handle deserialization errors.
 		}
 		catch (TaskCanceledException)
 		{
@@ -101,25 +155,6 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 				ex
 			);
 		}
-	}
-
-	/// <inheritdoc/>
-	public async Task<string> GetNextCommandAsync()
-	{
-		// See if we have a command on the queue to send back.
-		if (!_commandQueue.TryDequeue(out var cmdInfo))
-		{
-			_log.LogTrace("Send command '{Command}' to KWin", cmdInfo);
-			return JsonSerializer.Serialize(cmdInfo);
-		}
-
-		// If not, wait for one to be queued and send a NOOP.
-		await _res.WaitAsync(_cts.Token)
-			.WithTimeout(TimeSpan.FromSeconds(10))
-			.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-
-		_log.LogTrace("Send command '{Command}' to KWin", cmdInfo);
-		return JsonSerializer.Serialize(CommandInfo.NoOp);
 	}
 
 	/// <inheritdoc/>
@@ -138,14 +173,8 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 			return Task.CompletedTask;
 		}
 
-		if (respInfo.Exception != null)
-		{
-			waiter.TrySetException(respInfo.Exception);
-		}
-		else
-		{
-			waiter.TrySetResult(respInfo);
-		}
+		// Send result back to the caller.
+		waiter.TrySetResult(respInfo);
 
 		return Task.CompletedTask;
 	}

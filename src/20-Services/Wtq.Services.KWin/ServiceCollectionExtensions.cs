@@ -9,7 +9,9 @@ public static class ServiceCollectionExtensions
 		Guard.Against.Null(services);
 
 		return services
-			.AddSingleton<IKWinClient, KWinClient>()
+			.AddSingleton<IKWinClient>(p => new KWinClient(
+				p.GetRequiredService<IPlatformService>().PathToTempDir
+			))
 			.AddSingleton<IWtqWindowService, KWinWindowService>()
 			.AddSingleton<IWtqScreenInfoProvider, KWinScreenInfoProvider>()
 			.AddWtqBackgroundService<KWinHotkeyService>();

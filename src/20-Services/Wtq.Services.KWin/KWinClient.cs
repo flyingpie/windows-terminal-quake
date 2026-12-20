@@ -1,57 +1,68 @@
 using Wtq.Services.KWin.DBus;
-using Wtq.Services.KWin.DBus.Generated;
 using Wtq.Services.KWin.Dto;
+using Wtq.Services.KWin.Exceptions;
 using Wtq.Services.KWin.Input;
 using Wtq.Services.KWin.Resources;
 using Wtq.Services.KWin.Scripting;
+using IAsyncDisposable = System.IAsyncDisposable;
 
 namespace Wtq.Services.KWin;
 
 /// <summary>
 /// Used to interact with the KWin compositor.
 /// </summary>
-internal sealed class KWinClient : IDisposable, IKWinClient
+internal sealed class KWinClient : IAsyncDisposable, IKWinClient
 {
+	/// <summary>
+	/// Path to a temp directory used to write the wtq.kwin.js script for KWin to pick up.<br/>
+	/// We can't statically ship this, as those files are not accessible by KWin when running from within a container, like Flatpak.
+	/// </summary>
 	private readonly string _pathToTempDir;
+
 	private readonly ILogger _log = Log.For<KWinClient>();
 
+	/// <summary>
+	/// Used for thread-safe initialization.
+	/// </summary>
 	private readonly WtqSemaphoreSlim _initLock = new();
 
-	private readonly WtqDBusConnection _dbus;
-	private readonly WtqDBusObject _wtqBusObj;
+	/// <summary>
+	/// Keeps track of hotkey listeners.
+	/// </summary>
+	private readonly ConcurrentDictionary<Guid, Action<KeySequence>> _onHotkeyPressedHandlers =
+		new();
 
-	private KGlobalAccel _kGlobalAccel = null!;
-	private Component _kwinComponent = null!;
-
-	private Guid _kwinClientInstance = Guid.CreateVersion7();
-
-	private string _dbusServiceName = "nl.flyingpie.wtq.{TODO}";
-
-	// private string _kwinPluginName;
+	private readonly WtqDBusConnection _dbus = new();
+	private readonly WtqDBusObject _wtqDBusObj = new();
 
 	private bool _isInitialized;
-	private int _isDispose;
+	private int _isDisposed;
 
-	public KWinClient(string pathToTempDir)
+	public KWinClient(string pathToTempDir, string id = "a")
 	{
 		_pathToTempDir = Guard.Against.NullOrWhiteSpace(pathToTempDir);
-		// _dbus = Guard.Against.Null(dbus);
-		// _wtqBusObj = Guard.Against.Null(wtqBusObj);
+		DBusServiceName = $"nl.flyingpie.wtq.{id}.svc";
+
+		_wtqDBusObj.OnHotkeyPressed = (arg) =>
+		{
+			foreach (var h in _onHotkeyPressedHandlers)
+			{
+				h.Value(arg);
+			}
+		};
 	}
 
-	public Action<KeySequence>? OnHotkeyPressed
-	{
-		get => _wtqBusObj.OnHotkeyPressed;
-		set => _wtqBusObj.OnHotkeyPressed = value;
-	}
+	/// <summary>
+	/// Name of the WTQ service as it will be available on DBus.<br/>
+	/// This needs to be unique per instance of the KWinClient, so they're distinct on DBus (basically like a host:port).
+	/// </summary>
+	public string DBusServiceName { get; }
 
 	#region Cursor
 
 	public async Task<Point> GetCursorPosAsync(CancellationToken ct = default)
 	{
-		return (await _wtqBusObj.SendCommandAsync("GET_CURSOR_POS", null, ct))
-			.GetParamsAs<KWinPoint>()
-			.ToPoint();
+		return (await SendCommandAsync<KWinPoint>("GET_CURSOR_POS", null, ct)).AsPoint();
 	}
 
 	#endregion Cursor
@@ -62,7 +73,7 @@ internal sealed class KWinClient : IDisposable, IKWinClient
 	{
 		await InitAsync(ct);
 
-		await _kwinComponent.CleanUpAsync().NoCtx();
+		await _dbus.KWinGlobalAccelComponent.CleanUpAsync();
 	}
 
 	#endregion
@@ -73,9 +84,9 @@ internal sealed class KWinClient : IDisposable, IKWinClient
 		CancellationToken ct = default
 	)
 	{
-		var kwin = await _dbus.GetKWinAsync().NoCtx();
+		await InitAsync(ct);
 
-		var supportInfStr = await kwin.SupportInformationAsync().NoCtx();
+		var supportInfStr = await _dbus.KWin.SupportInformationAsync();
 
 		return KWinSupportInformation.Parse(supportInfStr);
 	}
@@ -84,205 +95,195 @@ internal sealed class KWinClient : IDisposable, IKWinClient
 
 	#region Shortcuts
 
-	public async Task RegisterShortcutAsync(
+	public IDisposable OnHotkeyPressed(Action<KeySequence> handler)
+	{
+		var id = Guid.NewGuid();
+
+		_onHotkeyPressedHandlers[id] = handler;
+
+		return new DisposableHandle(() => _onHotkeyPressedHandlers.TryRemove(id, out _));
+	}
+
+	public Task RegisterShortcutAsync(
 		string name,
 		string description,
 		KeySequence sequence,
 		CancellationToken ct = default
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				new("REGISTER_HOT_KEY")
-				{
-					Params = new
-					{
-						name = name,
-						title = description,
-						sequence = sequence.ToKWinString(),
-						mod = sequence.Modifiers.ToString(),
-						keyChar = sequence.KeyChar ?? string.Empty,
-						keyCode = sequence.KeyCode.ToString(),
-					},
-				},
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"REGISTER_HOT_KEY",
+			new
+			{
+				name = name,
+				title = description,
+				sequence = sequence.ToKWinString(),
+				mod = sequence.Modifiers.ToString(),
+				keyChar = sequence.KeyChar ?? string.Empty,
+				keyCode = sequence.KeyCode.ToString(),
+			},
+			ct
+		);
 	}
 
 	public async Task<IReadOnlyList<string>> GetShortcutNamesAsync(CancellationToken ct = default)
 	{
-		return await _kwinComponent.ShortcutNamesAsync();
+		await InitAsync(ct);
+
+		return await _dbus.KWinGlobalAccelComponent.ShortcutNamesAsync();
 	}
 
 	public async Task UnregisterShortcutAsync(string shortcutName, CancellationToken ct = default)
 	{
-		await _kGlobalAccel.UnregisterAsync("kwin", shortcutName);
+		await InitAsync(ct);
+
+		await _dbus.KGlobalAccel.UnregisterAsync("kwin", shortcutName);
 	}
 
 	#endregion Shortcuts
 
 	#region Taskbar
 
-	public async Task SetTaskbarIconVisibleAsync(
+	public Task SetTaskbarIconVisibleAsync(
 		KWinWindow window,
 		bool isVisible,
 		CancellationToken ct = default
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"SET_WINDOW_TASKBAR_ICON_VISIBLE",
-				new { internalId = window.InternalId, isVisible = JsUtils.ToJsBoolean(isVisible) },
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"SET_WINDOW_TASKBAR_ICON_VISIBLE",
+			new { internalId = window.InternalId, isVisible = JsUtils.ToJsBoolean(isVisible) },
+			ct
+		);
 	}
 
 	#endregion Taskbar
 
 	#region Windows
 
-	public async Task BringToForegroundAsync(KWinWindow window, CancellationToken ct = default)
+	public Task BringToForegroundAsync(KWinWindow window, CancellationToken ct = default)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"BRING_WINDOW_TO_FOREGROUND",
-				new { internalId = window.InternalId },
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"BRING_WINDOW_TO_FOREGROUND",
+			new { internalId = window.InternalId },
+			ct
+		);
 	}
 
-	public async Task<KWinWindow?> GetForegroundWindowAsync(CancellationToken ct = default)
+	public Task<KWinWindow?> GetForegroundWindowAsync(CancellationToken ct = default)
 	{
-		return (
-			await _wtqBusObj.SendCommandAsync("GET_FOREGROUND_WINDOW", null, ct)
-		).GetParamsAs<KWinWindow>();
+		return SendCommandAsync<KWinWindow?>("GET_FOREGROUND_WINDOW", null, ct);
 	}
 
-	public async Task<KWinWindow?> GetWindowAsync(KWinWindow window, CancellationToken ct = default)
+	public Task<KWinWindow?> GetWindowAsync(KWinWindow window, CancellationToken ct = default)
 	{
-		var resp = await _wtqBusObj
-			.SendCommandAsync("GET_WINDOW", new { internalId = window.InternalId }, ct)
-			.NoCtx();
-
-		return resp.GetParamsAs<KWinWindow>();
+		return SendCommandAsync<KWinWindow?>(
+			"GET_WINDOW",
+			new { internalId = window.InternalId },
+			ct
+		);
 	}
 
 	public async Task<ICollection<KWinWindow>> GetWindowListAsync(CancellationToken ct = default)
 	{
-		var resp = await _wtqBusObj.SendCommandAsync("GET_WINDOW_LIST", null, ct).NoCtx();
+		var w = await SendCommandAsync<KWinGetWindowListResponse>("GET_WINDOW_LIST", null, ct);
 
-		return resp.GetParamsAs<KWinGetWindowListResponse>().Windows;
+		return w.Windows;
 	}
 
-	public async Task MoveWindowAsync(
-		KWinWindow window,
-		Point location,
-		CancellationToken ct = default
-	)
+	public Task MoveWindowAsync(KWinWindow window, Point location, CancellationToken ct = default)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"MOVE_WINDOW",
-				new
-				{
-					internalId = window.InternalId,
-					x = location.X,
-					y = location.Y,
-				},
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"MOVE_WINDOW",
+			new
+			{
+				internalId = window.InternalId,
+				x = location.X,
+				y = location.Y,
+			},
+			ct
+		);
 	}
 
-	public async Task PinWindowAsync(
-		KWinWindow window,
-		Rectangle rect,
-		CancellationToken ct = default
-	)
+	public Task PinWindowAsync(KWinWindow window, Rectangle rect, CancellationToken ct = default)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"PIN_WINDOW",
-				new
-				{
-					internalId = window.InternalId,
-					x = rect.X,
-					y = rect.Y,
-					width = rect.Width,
-					height = rect.Height,
-				},
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"PIN_WINDOW",
+			new
+			{
+				internalId = window.InternalId,
+				x = rect.X,
+				y = rect.Y,
+				width = rect.Width,
+				height = rect.Height,
+			},
+			ct
+		);
 	}
 
-	public async Task ResizeWindowAsync(
-		KWinWindow window,
-		Size size,
-		CancellationToken ct = default
-	)
+	public Task ResizeWindowAsync(KWinWindow window, Size size, CancellationToken ct = default)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"RESIZE_WINDOW",
-				new
-				{
-					internalId = window.InternalId,
-					width = size.Width,
-					height = size.Height,
-				},
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"RESIZE_WINDOW",
+			new
+			{
+				internalId = window.InternalId,
+				width = size.Width,
+				height = size.Height,
+			},
+			ct
+		);
 	}
 
-	public async Task SetWindowAlwaysOnTopAsync(
+	public Task SetWindowAlwaysOnTopAsync(
 		KWinWindow window,
 		bool isAlwaysOnTop,
 		CancellationToken ct = default
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"SET_WINDOW_ALWAYS_ON_TOP",
-				new
-				{
-					internalId = window.InternalId,
-					isAlwaysOnTop = JsUtils.ToJsBoolean(isAlwaysOnTop),
-				},
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"SET_WINDOW_ALWAYS_ON_TOP",
+			new
+			{
+				internalId = window.InternalId,
+				isAlwaysOnTop = JsUtils.ToJsBoolean(isAlwaysOnTop),
+			},
+			ct
+		);
 	}
 
-	public async Task SetWindowOpacityAsync(
+	public Task SetWindowOpacityAsync(
 		KWinWindow window,
-		float opacity,
+		float opacity0to1,
 		CancellationToken ct = default
 	)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync(
-				"SET_WINDOW_OPACITY",
-				new { internalId = window.InternalId, opacity = opacity },
-				ct
-			)
-			.NoCtx();
+		return SendCommandAsync(
+			"SET_WINDOW_OPACITY",
+			new { internalId = window.InternalId, opacity = opacity0to1 },
+			ct
+		);
 	}
 
-	public async Task UnpinWindowAsync(KWinWindow window, CancellationToken ct = default)
+	public Task UnpinWindowAsync(KWinWindow window, CancellationToken ct = default)
 	{
-		_ = await _wtqBusObj
-			.SendCommandAsync("UNPIN_WINDOW", new { internalId = window.InternalId }, ct)
-			.NoCtx();
+		return SendCommandAsync("UNPIN_WINDOW", new { internalId = window.InternalId }, ct);
 	}
 
 	#endregion Windows
 
-	public void Dispose() { }
+	public async ValueTask DisposeAsync()
+	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
+		// TODO: Dispose
+		await _wtqDBusObj.DisposeAsync();
+		_dbus.Dispose();
+	}
 
 	////////////////
 
@@ -291,6 +292,7 @@ internal sealed class KWinClient : IDisposable, IKWinClient
 		// See if we're already initialized.
 		if (_isInitialized)
 		{
+			_log.LogTrace("Already initialized");
 			return;
 		}
 
@@ -300,82 +302,115 @@ internal sealed class KWinClient : IDisposable, IKWinClient
 		// See if another thread initialized while this one was waiting.
 		if (_isInitialized)
 		{
+			_log.LogTrace("Already initialized 2");
 			return;
 		}
 
-		// TODO: INIT
+		// Connect to DBus.
+		try
+		{
+			_log.LogInformation("Connecting to DBus");
+			await _dbus.ConnectAsync(ct);
+		}
+		catch (Exception ex)
+		{
+			throw new KWinException($"Error connecting to DBus: '{ex.Message}'", ex);
+		}
 
-		// DBus
-		var kwinService = await _dbus.GetKWinServiceAsync().NoCtx();
-		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
-		_kwinComponent = kwinService.CreateComponent("/component/kwin");
+		// Register DBus object.
+		try
+		{
+			await _dbus.RegisterServiceAsync(DBusServiceName, _wtqDBusObj, ct);
+		}
+		catch (Exception ex)
+		{
+			throw new KWinException($"Error registering WTQ DBus object: '{ex.Message}'", ex);
+		}
 
-		// Register DBus object
-		await RegisterDBusServiceAsync();
-
-		// Load KWin script
-		await LoadScriptAsync();
-
-		//////////
-
-		// _dbus = new DBusConnection();
-
-		//////////
-
-		//////////
+		// Load KWin script.
+		try
+		{
+			await LoadScriptAsync(ct);
+		}
+		catch (Exception ex)
+		{
+			throw new KWinException($"Error loading KWin script: '{ex.Message}'", ex);
+		}
 
 		_isInitialized = true;
 	}
 
-	private async Task RegisterDBusServiceAsync()
-	{
-		// Register this object as a DBus service.
-		await _dbus.RegisterServiceAsync(_dbusServiceName, _wtqBusObj).NoCtx();
+	/// <summary>
+	/// Version of SendCommandAsync with no return value.
+	/// </summary>
+	private async Task SendCommandAsync(
+		string commandType,
+		object? parameters,
+		CancellationToken ct = default
+	) => await SendCommandAsync<object>(commandType, parameters, ct);
 
-		// _script = await _scriptService.LoadScriptAsync(_pathToWtqKwinJsCache).NoCtx();
-		await LoadScriptAsync();
+	/// <summary>
+	/// Sends a command to the WTQ KWin script and returns its response.
+	/// </summary>
+	private async Task<TResult> SendCommandAsync<TResult>(
+		string commandType,
+		object? parameters,
+		CancellationToken ct = default
+	)
+	{
+		await InitAsync(ct);
+
+		return await _wtqDBusObj.SendCommandAsync<TResult>(
+			new CommandInfo(commandType) { Params = parameters },
+			ct
+		);
 	}
 
+	/// <summary>
+	/// Sends the wtq.kwin.js script to KWin and starts it, which we use
+	/// to send commands to KWin for which no DBus endpoints exist.
+	/// </summary>
 	private async Task<KWinScript> LoadScriptAsync(CancellationToken ct = default)
 	{
-		var pathToWtqKwinJs = Path.Combine(_pathToTempDir, "wtq.kwin.js");
+		// Construct path to where we're gonna put the KWin JS file.
+		// This is at a temp location that can be read by KWin, even if we're running in a container (i.e. Flatpak).
+		// The ".js" extension is mostly so we can easily see what kind of file it is on disk.
+		var pathToJs = Path.GetFullPath(Path.Combine(_pathToTempDir, DBusServiceName + ".js"));
 
 		// Load KWin script.
-		// Note that we're copying the KWin script to the cache dir, as that will be available to both the host and the sandbox, in the case we're running as a Flatpak.
-		// For non-Flatpak, we could use the path to the KWin script directly, but that cannot be seen by KWin since KWin can't see in our sandbox.
-		_log.LogDebug("Writing KWin script to '{Dst}'", pathToWtqKwinJs);
+		// Note that we're copying the KWin script to the cache dir, as that will be available
+		// to both the host and the sandbox, in the case we're running as a Flatpak.
+		// For non-Flatpak, we could use the path to the KWin script directly,
+		// but that cannot be seen by KWin since KWin can't see in our sandbox.
+		_log.LogDebug("Writing KWin script to '{Path}'", pathToJs);
 
-		await File.WriteAllTextAsync(pathToWtqKwinJs, _Resources.wtq_kwin_js, ct);
+		// Replace placeholders in KWin script.
+		var wtqKwinJs = _Resources
+			.wtq_kwin_js
+			// DBus service name.
+			.Replace("__WTQ_DBUS_SERVICE_NAME__", DBusServiceName);
 
-		return await LoadScriptAsync(pathToWtqKwinJs, ct);
-	}
+		await File.WriteAllTextAsync(pathToJs, wtqKwinJs, ct);
 
-	private async Task<KWinScript> LoadScriptAsync(string path, CancellationToken ct = default)
-	{
-		Guard.Against.NullOrWhiteSpace(path);
-
-		path = Path.GetFullPath(path);
-
-		// TODO: Use hash as script id.
-		var id = Path.GetFileName(path);
-
-		var scr = await _dbus.GetScriptingAsync().NoCtx();
-
-		if (await scr.IsScriptLoadedAsync(id).NoCtx())
+		// Make sure the script hasn't been loaded yet.
+		if (await _dbus.Scripting.IsScriptLoadedAsync(DBusServiceName))
 		{
-			await scr.UnloadScriptAsync(id).NoCtx();
+			await _dbus.Scripting.UnloadScriptAsync(DBusServiceName);
 		}
 
-		_log.LogDebug("Loading KWin script from path '{Path}'", path);
+		_log.LogDebug("Loading KWin script from path '{Path}'", pathToJs);
 
-		if (!File.Exists(path))
+		// Send script to KWin.
+		await _dbus.Scripting.LoadScriptAsync(pathToJs, DBusServiceName);
+
+		// Tell KWin to load the script.
+		await _dbus.Scripting.StartAsync();
+
+		return new KWinScript(() =>
 		{
-			throw new WtqException($"No such script file at path '{path}'.");
-		}
+			_log.LogDebug("Unloading KWin script with id '{ScriptId}'", DBusServiceName);
 
-		await scr.LoadScriptAsync(path, id).NoCtx();
-		await scr.StartAsync().NoCtx();
-
-		return new KWinScript(() => scr.UnloadScriptAsync(id));
+			return _dbus.Scripting.UnloadScriptAsync(DBusServiceName);
+		});
 	}
 }

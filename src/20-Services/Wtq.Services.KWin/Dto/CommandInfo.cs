@@ -1,7 +1,8 @@
 namespace Wtq.Services.KWin.Dto;
 
 /// <summary>
-/// Represents a set of parameters sent to the KWin script, like for requesting the list of windows, or moving one, or setting its opacity.
+/// Represents a set of parameters sent to the KWin script, like for requesting the list of windows,
+/// or moving a window, or setting its opacity.
 /// </summary>
 public class CommandInfo(string type)
 {

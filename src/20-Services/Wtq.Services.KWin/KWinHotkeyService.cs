@@ -40,7 +40,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		_opts = Guard.Against.Null(opts);
 		Guard.Against.Null(bus);
 
-		kwinClient.OnHotkeyPressed = arg => bus.Publish(new WtqHotkeyPressedEvent(arg));
+		kwinClient.OnHotkeyPressed(arg => bus.Publish(new WtqHotkeyPressedEvent(arg)));
 
 		// Update registrations every time the settings file is reloaded.
 		opts.OnChange(
@@ -124,9 +124,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 
 			_log.LogInformation("Registering global hotkey '{Key}' with id '{Id}'", hk, id);
 
-			await _kwinClient
-				.RegisterShortcutAsync(id, name, hk.Sequence, cancellationToken)
-				.NoCtx();
+			await _kwinClient.RegisterShortcutAsync(id, name, hk.Sequence, cancellationToken);
 		}
 	}
 
@@ -151,9 +149,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 					app
 				);
 
-				await _kwinClient
-					.RegisterShortcutAsync(id, name, hk.Sequence, cancellationToken)
-					.NoCtx();
+				await _kwinClient.RegisterShortcutAsync(id, name, hk.Sequence, cancellationToken);
 			}
 		}
 	}
