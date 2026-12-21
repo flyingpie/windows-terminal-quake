@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
 using Serilog.Events;
 using Serilog.Extensions.Logging;
+using Serilog.Formatting.Compact;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Wtq.Utils;
@@ -33,22 +34,17 @@ public static class Log
 	public static void Configure(string pathToLogsDir)
 	{
 		var logBuilder = new LoggerConfiguration()
-			// Any logs, so we can see everything in the in-app log viewer.
-			// The configured level is set per sink.
-			.MinimumLevel.Is(LogEventLevel.Verbose)
+			.MinimumLevel.Is(LogLevel)
 			// Console
 			.WriteTo.Console(
 				formatProvider: CultureInfo.InvariantCulture,
-				outputTemplate: LogTemplate,
-				restrictedToMinimumLevel: LogLevel
+				outputTemplate: LogTemplate
 			)
 			// Plain text.
 			.WriteTo.File(
+				// formatter: new CompactJsonFormatter(),
+				path: Path.Combine(pathToLogsDir, "logs-.json"),
 				fileSizeLimitBytes: 10_000_000,
-				formatProvider: CultureInfo.InvariantCulture,
-				outputTemplate: LogTemplate,
-				path: Path.Combine(pathToLogsDir, "logs-.txt"),
-				restrictedToMinimumLevel: LogLevel,
 				retainedFileCountLimit: 5,
 				rollingInterval: RollingInterval.Day
 			);

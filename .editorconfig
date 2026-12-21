@@ -100,7 +100,6 @@ dotnet_diagnostic.VSTHRD002.severity	= suggestion	# Synchronously waiting on tas
 dotnet_diagnostic.VSTHRD003.severity	= suggestion	# Avoid awaiting or returning a Task representing work that was not started within your context as that can lead to deadlocks. [/home/marco/workspace/flyingpie/wtq_1/src/20-Services/Wtq.Services.KWin/Wtq.Services.KWin.csproj]
 
 # Disabled for this project.
-dotnet_diagnostic.CA2007.severity		= none
 dotnet_diagnostic.CA1014.severity		= none			# Mark assemblies with CLSCompliant
 dotnet_diagnostic.CA1031.severity		= none			# Do not catch general exception types
 dotnet_diagnostic.CA1032.severity		= none			# Implement standard exception constructors
@@ -112,6 +111,7 @@ dotnet_diagnostic.CA1308.severity		= none			# Normalize strings to uppercase
 dotnet_diagnostic.CA1824.severity		= none			# Mark assemblies with NeutralResourcesLanguageAttribute
 dotnet_diagnostic.CA1848.severity		= none			# Use the LoggerMessage delegates
 dotnet_diagnostic.CA1873.severity		= none			# Evaluation of this argument may be expensive and unnecessary if logging is disable
+dotnet_diagnostic.CA2007.severity		= none			# Do not directly await a Task
 dotnet_diagnostic.CA2007.severity		= none			# Do not directly await a Task
 dotnet_diagnostic.CA2008.severity		= none			# Do not create tasks without passing a TaskScheduler
 dotnet_diagnostic.CA2237.severity		= none			# Mark ISerializable types with serializable
