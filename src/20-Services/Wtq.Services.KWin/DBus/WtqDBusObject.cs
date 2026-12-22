@@ -9,7 +9,7 @@ namespace Wtq.Services.KWin.DBus;
 
 internal sealed class WtqDBusObject : WtqBackgroundService, IDisposable, IWtqDBusObject
 {
-	private const string ServiceName = "nl.flyingpie.wtq.svc";
+	private readonly string ServiceName = $"nl.flyingpie.wtq.{Guid.CreateVersion7().ToString().Replace("-", "")}.svc";
 
 	private static readonly ObjectPath _path = new("/wtq/kwin");
 
