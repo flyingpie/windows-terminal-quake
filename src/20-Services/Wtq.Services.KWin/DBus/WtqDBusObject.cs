@@ -2,14 +2,13 @@ using System.Text.Json;
 using Tmds.DBus;
 using Wtq.Services.KWin.Dto;
 using Wtq.Services.KWin.Exceptions;
-using IAsyncDisposable = System.IAsyncDisposable;
 
 namespace Wtq.Services.KWin.DBus;
 
 /// <summary>
 /// Registered with DBus as a service object, which the wtq.kwin.js script talks to.
 /// </summary>
-internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
+internal sealed class WtqDBusObject : System.IAsyncDisposable, IWtqDBusObject
 {
 	private readonly ILogger _log = Log.For<WtqDBusObject>();
 
@@ -59,7 +58,7 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 
 		// Send stopping command to wtq.kwin.js.
 		_log.LogTrace("Sending 'STOPPING' command to KWin script");
-		await SendCommandAsync<int>(CommandInfo.Stopping, CancellationToken.None);
+		await SendCommandAsync<object>(CommandInfo.Stopping, CancellationToken.None);
 
 		// Stop command loop.
 		await _cts.CancelAsync();
@@ -140,7 +139,14 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 			}
 
 			// Return result as the requested type
-			return result.Params.Deserialize<TResult>(); // TODO: Handle deserialization errors.
+			try
+			{
+				return result.Params.Deserialize<TResult>(); // TODO: Handle deserialization errors.
+			}
+			catch (Exception ex)
+			{
+				return default;
+			}
 		}
 		catch (TaskCanceledException)
 		{
@@ -164,12 +170,17 @@ internal sealed class WtqDBusObject : IAsyncDisposable, IWtqDBusObject
 
 		_log.LogTrace("Got response {Response}", respInfo);
 
+		if (
+			respInfo.CommandType?.Equals(CommandInfo.NoOp.Type, StringComparison.OrdinalIgnoreCase)
+			?? false
+		)
+		{
+			return Task.CompletedTask;
+		}
+
 		if (!_waiters.TryGetValue(respInfo.ResponderId, out var waiter))
 		{
-			_log.LogWarning(
-				"Could not find response waiter with id {ResponderId}",
-				respInfo.ResponderId
-			);
+			_log.LogWarning("Could not find response waiter {ResponseWaiter}", respInfo);
 			return Task.CompletedTask;
 		}
 

@@ -2,7 +2,8 @@ namespace Wtq.Host.Gui;
 
 /// <summary>
 /// When state is spread across components, Blazor can lose track of what components should be
-/// updated whenever state changes (especially with sibling components).
+/// updated whenever state changes (especially with sibling components).<br/>
+/// <br/>
 /// So to prevent the need for a load of event handlers everywhere, this <see cref="Notifier"/>
 /// class implements a simple observable pattern, making it more straightforward to deal with lots
 /// of cascading of state.

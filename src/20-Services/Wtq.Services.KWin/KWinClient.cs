@@ -3,15 +3,13 @@ using Wtq.Services.KWin.Dto;
 using Wtq.Services.KWin.Exceptions;
 using Wtq.Services.KWin.Input;
 using Wtq.Services.KWin.Resources;
-using Wtq.Services.KWin.Scripting;
-using IAsyncDisposable = System.IAsyncDisposable;
 
 namespace Wtq.Services.KWin;
 
 /// <summary>
 /// Used to interact with the KWin compositor.
 /// </summary>
-internal sealed class KWinClient : IAsyncDisposable, IKWinClient
+internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 {
 	/// <summary>
 	/// Path to a temp directory used to write the wtq.kwin.js script for KWin to pick up.<br/>
@@ -280,12 +278,18 @@ internal sealed class KWinClient : IAsyncDisposable, IKWinClient
 			return;
 		}
 
-		// TODO: Dispose
+		// Unregister DBus object.
 		await _wtqDBusObj.DisposeAsync();
-		_dbus.Dispose();
-	}
 
-	////////////////
+		// Unload KWin script.
+		_log.LogDebug("Unloading KWin script with id '{ScriptId}'", DBusServiceName);
+		await _dbus.Scripting.UnloadScriptAsync(DBusServiceName);
+
+		// Disconnect DBus.
+		_dbus.Dispose();
+
+		_initLock.Dispose();
+	}
 
 	private async Task InitAsync(CancellationToken ct = default)
 	{
@@ -370,7 +374,7 @@ internal sealed class KWinClient : IAsyncDisposable, IKWinClient
 	/// Sends the wtq.kwin.js script to KWin and starts it, which we use
 	/// to send commands to KWin for which no DBus endpoints exist.
 	/// </summary>
-	private async Task<KWinScript> LoadScriptAsync(CancellationToken ct = default)
+	private async Task LoadScriptAsync(CancellationToken ct = default)
 	{
 		// Construct path to where we're gonna put the KWin JS file.
 		// This is at a temp location that can be read by KWin, even if we're running in a container (i.e. Flatpak).
@@ -405,12 +409,5 @@ internal sealed class KWinClient : IAsyncDisposable, IKWinClient
 
 		// Tell KWin to load the script.
 		await _dbus.Scripting.StartAsync();
-
-		return new KWinScript(() =>
-		{
-			_log.LogDebug("Unloading KWin script with id '{ScriptId}'", DBusServiceName);
-
-			return _dbus.Scripting.UnloadScriptAsync(DBusServiceName);
-		});
 	}
 }

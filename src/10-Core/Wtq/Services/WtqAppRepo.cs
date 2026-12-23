@@ -81,7 +81,7 @@ public sealed class WtqAppRepo : WtqBackgroundService, IDisposable, IWtqAppRepo
 
 		// TODO: Make setting for "allowStartNew"? As in, allow starting apps on WTQ first start?
 		// "StartApps": "OnWtqStart | OnHotkeyPress"
-		await UpdateAppsAsync(allowStartNew: true);
+		await UpdateAppsAsync(allowStartNew: false);
 
 		_ = Task.Run(
 			async () =>

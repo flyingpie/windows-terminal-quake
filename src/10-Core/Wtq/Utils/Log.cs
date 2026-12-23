@@ -1,9 +1,9 @@
 using System.Globalization;
+using Elastic.CommonSchema.Serilog;
 using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
 using Serilog.Events;
 using Serilog.Extensions.Logging;
-using Serilog.Formatting.Compact;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Wtq.Utils;
@@ -42,11 +42,10 @@ public static class Log
 			)
 			// Plain text.
 			.WriteTo.File(
-				// formatter: new CompactJsonFormatter(),
+				formatter: new EcsTextFormatter(),
 				path: Path.Combine(pathToLogsDir, "logs-.json"),
-				fileSizeLimitBytes: 10_000_000,
-				retainedFileCountLimit: 5,
-				rollingInterval: RollingInterval.Day
+				fileSizeLimitBytes: 50_000_000,
+				retainedFileCountLimit: 5
 			);
 
 		Serilog.Log.Logger = logBuilder.CreateLogger();

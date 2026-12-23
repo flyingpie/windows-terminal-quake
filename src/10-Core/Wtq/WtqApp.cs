@@ -4,7 +4,7 @@ namespace Wtq;
 
 /// <summary>
 /// An "app" represents a single window that can be toggled (such as Windows Terminal).<br/>
-///
+/// <br/>
 /// Some traits of an "app":
 /// - It is defined through the WTQ settings;
 /// - It tracks its own state;
@@ -59,7 +59,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	public bool IsOpen
 	{
 		// The "IsOpen" property only makes sense if we're currently not attached to a window.
-		get => IsAttached ? field : false;
+		get => IsAttached && field;
 		private set;
 	} = true;
 
