@@ -10,7 +10,7 @@
 			"commandName": "Project",
 			"environmentVariables": {
 				"WTQ_CONFIG_FILE": "~/.config/wtq/wtq.jsonc",
-				"__WTQ_LOG_LEVEL": "VERBOSE"
+				"WTQ_LOG_LEVEL": "VERBOSE"
 			}
 		}
 	}

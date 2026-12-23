@@ -112,7 +112,6 @@ dotnet_diagnostic.CA1824.severity		= none			# Mark assemblies with NeutralResour
 dotnet_diagnostic.CA1848.severity		= none			# Use the LoggerMessage delegates
 dotnet_diagnostic.CA1873.severity		= none			# Evaluation of this argument may be expensive and unnecessary if logging is disable
 dotnet_diagnostic.CA2007.severity		= none			# Do not directly await a Task
-dotnet_diagnostic.CA2007.severity		= none			# Do not directly await a Task
 dotnet_diagnostic.CA2008.severity		= none			# Do not create tasks without passing a TaskScheduler
 dotnet_diagnostic.CA2237.severity		= none			# Mark ISerializable types with serializable
 dotnet_diagnostic.CS1591.severity		= none			# Missing XML comment for publicly visible type or member
