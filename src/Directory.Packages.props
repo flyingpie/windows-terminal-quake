@@ -32,12 +32,13 @@
 		<PackageVersion Include="PhotinoX.Blazor" Version="5.7.0" />
 		<PackageVersion Include="Radzen.Blazor" Version="13.8.1" />
 		<!-- Logging -->
+		<PackageVersion Include="Elastic.CommonSchema.Serilog" Version="9.0.0" />
 		<PackageVersion Include="Serilog" Version="4.4.2" />
+		<PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0" />
 		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
 		<PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.1" />
-		<PackageVersion Include="Serilog.Formatting.Compact" Version="3.1.0" />
 		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
-		<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+		<PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
 		<!-- Serialization -->
 		<PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageVersion Include="NJsonSchema" Version="11.6.2" />

@@ -39,7 +39,14 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 			{
 				var sw = Stopwatch.StartNew();
 
-				await action(service, ct);
+				await Task
+					.Factory.StartNew(
+						async () => await action(service, ct),
+						ct,
+						TaskCreationOptions.RunContinuationsAsynchronously,
+						TaskScheduler.Default
+					)
+					.WithTimeout(TimeSpan.FromSeconds(5));
 
 				_log.LogInformation(
 					"Finished phase '{Phase}' for service '{Service}', took {Elapsed}",
