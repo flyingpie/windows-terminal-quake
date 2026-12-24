@@ -1,16 +1,16 @@
 {
 	"profiles": {
-		"Config From CSProj": {
+		"csproj": {
 			"commandName": "Project",
 			"environmentVariables": {
-				"__WTQ_LOG_LEVEL": "VERBOSE"
+				"WTQ_LOG_LEVEL": "VERBOSE"
 			}
 		},
-		"Config From User Home": {
+		"user": {
 			"commandName": "Project",
 			"environmentVariables": {
 				"WTQ_CONFIG_FILE": "~/.config/wtq/wtq.jsonc",
-				"__WTQ_LOG_LEVEL": "VERBOSE"
+				"WTQ_LOG_LEVEL": "VERBOSE"
 			}
 		}
 	}
