@@ -1,10 +1,8 @@
 namespace Wtq.Services.KWin.Dto;
 
-[SuppressMessage(
-	"ReSharper",
-	"ClassNeverInstantiated.Global",
-	Justification = "MvdO: Used by deserializer."
-)]
+/// <summary>
+/// Container class for responses sent by the wtq.kwin.js script.
+/// </summary>
 public class KWinGetWindowListResponse
 {
 	[JsonPropertyName("windows")]

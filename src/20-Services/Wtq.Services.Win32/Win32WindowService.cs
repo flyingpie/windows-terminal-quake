@@ -44,7 +44,7 @@ public sealed class Win32WindowService(IWin32 win32)
 	{
 		Guard.Against.Null(opts);
 
-		var allWindows = await GetWindowsAsync(cancellationToken).NoCtx();
+		var allWindows = await GetWindowsAsync(cancellationToken);
 
 		// TODO: Logging
 
@@ -109,7 +109,7 @@ public sealed class Win32WindowService(IWin32 win32)
 
 	public async Task<ICollection<WtqWindow>> GetWindowsAsync(CancellationToken cancellationToken)
 	{
-		await UpdateProcessesAsync().NoCtx();
+		await UpdateProcessesAsync();
 
 		return _processes;
 	}

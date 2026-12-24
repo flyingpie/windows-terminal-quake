@@ -8,5 +8,5 @@ public sealed class KWinPoint
 	[JsonPropertyName("y")]
 	public int? Y { get; set; }
 
-	public Point ToPoint() => new(X ?? 0, Y ?? 0);
+	public Point AsPoint() => new(X ?? 0, Y ?? 0);
 }
