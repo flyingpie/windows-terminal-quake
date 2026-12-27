@@ -3,14 +3,14 @@
 		"csproj": {
 			"commandName": "Project",
 			"environmentVariables": {
-				"WTQ_LOG_LEVEL": "VERBOSE"
+				"_WTQ_LOG_LEVEL": "VERBOSE"
 			}
 		},
 		"user": {
 			"commandName": "Project",
 			"environmentVariables": {
 				"WTQ_CONFIG_FILE": "~/.config/wtq/wtq.jsonc",
-				"WTQ_LOG_LEVEL": "VERBOSE"
+				"_WTQ_LOG_LEVEL": "VERBOSE"
 			}
 		}
 	}

@@ -6,24 +6,24 @@ namespace Wtq.Services;
 public interface IWtqAppRepo
 {
 	/// <summary>
-	/// Returns all apps as loaded from settings.
+	/// Returns all apps (as configured in the settings file).
 	/// </summary>
 	IEnumerable<WtqApp> GetAll();
 
 	/// <summary>
-	/// Returns the <see cref="WtqApp"/> instance for the <paramref name="name"/>, as specified in the app config (if any).
+	/// Returns the app with the name, as specified in the app config (null if not present).
 	/// </summary>
 	WtqApp? GetByName(string name);
 
 	/// <summary>
-	/// Returns the <see cref="WtqApp"/> instance for the specified <paramref name="window"/> (if any).
+	/// Returns the app for the specified window (null if not present).
 	/// </summary>
 	WtqApp? GetByWindow(WtqWindow window);
 
 	/// <summary>
 	/// Returns the app that is currently toggled onto the screen (if any).
 	/// </summary>
-	List<WtqApp> GetOpen();
+	IEnumerable<WtqApp> GetOpen();
 
 	/// <summary>
 	/// Returns the "primary" app, currently just the first one in the settings list (if any).

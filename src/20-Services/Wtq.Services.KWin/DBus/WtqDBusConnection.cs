@@ -112,10 +112,13 @@ internal sealed class WtqDBusConnection : IDisposable
 			return;
 		}
 
-		_log.LogInformation("Cleaning up DBus connections");
-
+		_log.LogInformation("Disposing DBus client connections");
 		_clientConnection.Dispose();
+
+		_log.LogInformation("Disposing DBus server connections");
 		_serverConnection.Dispose();
+
+		_log.LogInformation("DBus dispose finished");
 	}
 
 	/// <summary>

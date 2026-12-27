@@ -10,17 +10,23 @@ namespace Wtq.Configuration;
 [Display(Name = ":material-cogs: Shared options")]
 public abstract class WtqSharedOptions : IValidatableObject
 {
-	#region 2000 - Process
+	#region 1000 - App
 
 	/// <summary>
-	/// How WTQ should get to an instance of a running app.<br/>
-	/// <br/>
-	/// I.e. whether to start an app instance if one cannot be found.
+	/// How to get to an instance of a running app (whether to start an app instance if one cannot be found).
 	/// </summary>
 	[DefaultValue(Wc.AttachMode.FindOrStart)]
-	[Display(GroupName = Gn.Process, Name = "Attach mode")]
-	[JsonPropertyOrder(2005)]
+	[Display(GroupName = Gn.App, Name = "Attach mode")]
+	[JsonPropertyOrder(1003)]
 	public AttachMode? AttachMode { get; set; }
+
+	/// <summary>
+	/// When to attach to an app.
+	/// </summary>
+	[DefaultValue(Wc.AttachMoment.OnWtqStart)]
+	[Display(GroupName = Gn.App, Name = "Attach moment")]
+	[JsonPropertyOrder(1004)]
+	public AttachMoment? AttachMoment { get; set; }
 
 	#endregion
 
@@ -75,12 +81,7 @@ public abstract class WtqSharedOptions : IValidatableObject
 	#region 4000 - Position
 
 	/// <summary>
-	/// Whether to resize the app window when toggling onto the screen. Used to adhere to settings like <b>horizontal screen coverage</b>.<br/>
-	/// <br/>
-	/// By setting this to <b>Never</b>, the app window size will be maintained.<br/>
-	/// <br/>
-	/// This is useful for cases when resizing an app's window heavily impacts its contents, such as when resizing a
-	/// window clears its contents (seems to be most common with Electron apps).
+	/// Whether to resize the app window when toggling onto the screen. Used to adhere to settings like horizontal screen coverage.
 	/// </summary>
 	[DefaultValue(Resizing.Always)]
 	[Display(GroupName = Gn.Position, Name = "Resize app window")]
@@ -88,10 +89,10 @@ public abstract class WtqSharedOptions : IValidatableObject
 	public Resizing? Resize { get; set; }
 
 	/// <summary>
-	/// Horizontal screen coverage, as a percentage.
+	/// Horizontal screen coverage, as a percentage (0-100).
 	/// </summary>
 	[DefaultValue(95f)]
-	[Display(GroupName = Gn.Position, Name = "Horizontal screen coverage", Prompt = "Percentage")]
+	[Display(GroupName = Gn.Position, Name = "Horizontal screen coverage")]
 	[JsonPropertyOrder(4002)]
 	public float? HorizontalScreenCoverage { get; set; }
 
@@ -115,7 +116,7 @@ public abstract class WtqSharedOptions : IValidatableObject
 	/// Vertical screen coverage as a percentage (0-100).
 	/// </summary>
 	[DefaultValue(95f)]
-	[Display(GroupName = Gn.Position, Name = "Vertical screen coverage", Prompt = "Percentage")]
+	[Display(GroupName = Gn.Position, Name = "Vertical screen coverage")]
 	[JsonPropertyOrder(4005)]
 	public float? VerticalScreenCoverage { get; set; }
 
@@ -123,7 +124,7 @@ public abstract class WtqSharedOptions : IValidatableObject
 	/// How much room to leave between the top of the app window and the top of the screen, in pixels.
 	/// </summary>
 	[DefaultValue(0)]
-	[Display(GroupName = Gn.Position, Name = "Vertical offset", Prompt = "In pixels")]
+	[Display(GroupName = Gn.Position, Name = "Vertical offset")]
 	[Range(0, 1000)]
 	[JsonPropertyOrder(4006)]
 	public int? VerticalOffset { get; set; }
@@ -133,10 +134,7 @@ public abstract class WtqSharedOptions : IValidatableObject
 	/// <br/>
 	/// Depending on your monitor setup, this may be above the screen, but switches to below if another monitor exists there.
 	/// <br/>
-	/// By default, WTQ looks for empty space in this order: Above, Below, Left, Right.
-	/// <br/>
-	/// If no free space can be found in any of the specified locations, the app will just blink on- and off the screen,
-	/// without any animation.
+	/// If no free space can be found in any of the specified locations, the app will just blink on- and off the screen, without any animation.
 	/// </summary>
 	[DefaultCollectionValue([Above, Below, Left, Right])] // TODO: Doesn't work yet. We're using WtqConstants.DefaultOffScreenLocations for now.
 	[Display(GroupName = Gn.Position, Name = "Off-screen locations")]
@@ -182,7 +180,7 @@ public abstract class WtqSharedOptions : IValidatableObject
 	/// How long the animation should take, in milliseconds.
 	/// </summary>
 	[DefaultValue(250)]
-	[Display(GroupName = Gn.Animation, Name = "Animation duration", Prompt = "In milliseconds")]
+	[Display(GroupName = Gn.Animation, Name = "Animation duration")]
 	[Range(0, 1000)]
 	[JsonPropertyOrder(6001)]
 	public int? AnimationDurationMs { get; set; }

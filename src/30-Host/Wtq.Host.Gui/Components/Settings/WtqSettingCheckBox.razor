@@ -2,10 +2,23 @@
 
 @inherits WtqSettingBase<TProperty?>
 
+@code {
+
+	public string? ToggledOnText { get; set; } = "Yes";
+
+	public string? ToggledOffText { get; set; } = "No";
+
+}
+
 <WtqSetting TProperty="TProperty?" Get="Get" Set="Set" Default="Default">
 	<Content>
 
-		<RadzenCheckBox @bind-Value="Value" Name="@Id"/>
+		<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="8" JustifyContent="JustifyContent.SpaceBetween">
+			<RadzenCheckBox @bind-Value="Value" Name="@Id" />
+
+			<RadzenLabel Component="@Id" Text="@(Value is bool b && b ? ToggledOnText : ToggledOffText)" Style="flex: 1;" />
+
+		</RadzenStack>
 
 	</Content>
 </WtqSetting>

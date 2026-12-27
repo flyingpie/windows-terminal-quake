@@ -12,13 +12,13 @@ public enum Resizing
 	None = 0,
 
 	/// <summary>
-	/// Always resize the app window to match the alignment settings (like <see cref="WtqSharedOptions.HorizontalScreenCoverage"/>).
+	/// Always resize the app window to match the alignment settings.
 	/// </summary>
 	Always,
 
 	/// <summary>
-	/// Never resize the app window, ignoring alignment settings (like <see cref="WtqSharedOptions.HorizontalScreenCoverage"/>).<br/>
-	/// Useful for apps that don't respond well to resizes.
+	/// Never resize the app window, ignoring alignment settings.<br/>
+	/// Useful for apps that don't respond well to resizes (seems to be most common with Electron apps).
 	/// </summary>
 	Never,
 }
