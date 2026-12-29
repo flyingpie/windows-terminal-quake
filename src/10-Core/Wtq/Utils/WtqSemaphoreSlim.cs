@@ -31,6 +31,13 @@ public sealed class WtqSemaphoreSlim : IDisposable
 		return await WaitAsync(cts.Token);
 	}
 
+	public async Task<IDisposable> Wait15SecondsAsync()
+	{
+		using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+
+		return await WaitAsync(cts.Token);
+	}
+
 	public void Dispose()
 	{
 		// Dispose only once.
