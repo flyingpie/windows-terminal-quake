@@ -1,0 +1,18 @@
+:root {
+	--rz-base-700: #181818;
+	--rz-base-800: #151516;
+	--rz-base-900: #111111;
+}
+
+body {
+	background: #111111 !important;
+}
+
+.rz-radiobutton {
+
+	/*
+		When used with larger summary texts next to them, radio buttons can squish a bit,
+		which messes up the alignment. This property prevents the element from shrinking.
+	*/
+	flex-shrink: 0;
+}
