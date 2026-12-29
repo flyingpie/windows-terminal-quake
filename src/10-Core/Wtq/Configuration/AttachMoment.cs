@@ -1,7 +1,7 @@
 namespace Wtq.Configuration;
 
 /// <summary>
-/// When to attach to an app.
+/// When to attach to an app (e.g., when WTQ starts, or on first hotkey press).
 /// </summary>
 public enum AttachMoment
 {
