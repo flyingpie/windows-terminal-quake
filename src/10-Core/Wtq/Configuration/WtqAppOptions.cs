@@ -180,8 +180,7 @@ public sealed class WtqAppOptions : WtqSharedOptions
 	/// <summary>
 	/// Attempt to set the window title to a specific value.<br/>
 	/// <br/>
-	/// Useful for cases where multiple programs control window placement (such as when using WTQ together with a window manager)
-	/// and the window title can be used to opt-out in the other program.<br/>
+	/// Useful for cases where multiple programs control window placement (such as when using WTQ together with a window manager) and the window title can be used to opt-out in the other program.<br/>
 	/// <br/>
 	/// Note that this doesn't work for all windows, as it depends on factors like the app's GUI toolkit.
 	/// </summary>

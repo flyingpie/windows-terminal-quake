@@ -60,7 +60,7 @@ public sealed class WtqOptions : WtqSharedOptions
 	public WtqApiOptions? Api { get; set; }
 
 	/// <summary>
-	/// Whether to show the GUI when WTQ is started.
+	/// Whether to open the GUI when WTQ starts.
 	/// </summary>
 	[DefaultValue(false)]
 	[Display(GroupName = Gn.General, Name = "Show UI on start")]
