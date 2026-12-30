@@ -15,6 +15,12 @@ public static class SystemExtensions
 	public static string? EmptyOrWhiteSpaceToNull(this string? input) =>
 		string.IsNullOrWhiteSpace(input) ? null : input;
 
+	public static bool EqualsOrdinal(this string input, string value) =>
+		Guard.Against.Null(input).Equals(value, StringComparison.Ordinal);
+
+	public static bool EqualsOrdinalIgnoreCase(this string input, string value) =>
+		Guard.Against.Null(input).Equals(value, StringComparison.OrdinalIgnoreCase);
+
 	public static string GetFileNameWithoutExtension(this string fileName)
 	{
 		Guard.Against.NullOrWhiteSpace(fileName);

@@ -67,11 +67,11 @@ public static class ServiceCollectionExtensions
 			.AddSingleton<IWtqWindowRectProvider, WtqWindowRectProvider>()
 			.AddSingleton<IWtqWindowResolver, WtqWindowResolver>()
 			.AddSingleton<TrayIconUtil>()
+			.AddWtqBackgroundService<IWtqAppRepo, WtqAppRepo>()
 			.AddWtqBackgroundService<WtqEventHookHandler>()
 			.AddWtqBackgroundService<WtqFocusTracker>()
 			.AddWtqBackgroundService<WtqHotkeyRoutingService>()
 			.AddWtqBackgroundService<WtqService>()
-			.AddWtqBackgroundService<IWtqAppRepo, WtqAppRepo>()
 			.AddHostedService<WtqBackgroundServiceRunner>();
 	}
 
