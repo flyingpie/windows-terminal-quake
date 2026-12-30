@@ -84,8 +84,7 @@ public sealed class WtqAppRepo(
 	{
 		Guard.Against.NullOrWhiteSpace(name);
 
-		return GetAll()
-			.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+		return GetAll().FirstOrDefault(a => a.Name.EqualsOrdinalIgnoreCase(name));
 	}
 
 	/// <inheritdoc/>
@@ -127,12 +126,24 @@ public sealed class WtqAppRepo(
 		}
 	}
 
+	/// <summary>
+	/// When WTQ stops, reset all tracked apps.
+	/// </summary>
 	public override async Task StopAsync(CancellationToken ct = default)
 	{
-		// When WTQ stops, reset all tracked apps.
 		foreach (var app in GetAll())
 		{
-			await app.DisposeAsync();
+			try
+			{
+				// Disposing an app resets its position and settings like taskbar icon visibility.
+				// Should this fail for an app, log and move to the next, in the hopes that it's
+				// incidental and we can still reset the others.
+				await app.DisposeAsync();
+			}
+			catch (Exception ex)
+			{
+				_log.LogError(ex, "Error disposing app '{App}': {Message}", app, ex.Message);
+			}
 		}
 	}
 }
