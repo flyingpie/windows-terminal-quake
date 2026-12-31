@@ -1,4 +1,5 @@
 using System.IO;
+using BlazorHMR.PhotinoX;
 using Microsoft.Extensions.DependencyInjection;
 using Photino.Blazor;
 using Radzen;
@@ -18,15 +19,16 @@ internal static class Program
 		// Register the root component for the main window.
 		appBuilder.RootComponents.Add<App>("app");
 
+		// Long-lived services, these are kept across hot reloads.
 		appBuilder
 			.Services
 			//
 			.AddConfiguration(platform)
 			.AddLogging()
-			.AddRadzenComponents()
-			.AddSingleton(platform)
-			.AddSingleton<IWtqOptionsSaveService, WtqOptionsSaveService>()
-			.AddTransient<Notifier>();
+			.AddSingleton(platform);
+
+		// App services, these are re-created on every hot reload (registered directly in Release builds).
+		appBuilder.UseHotReload(ConfigureServices);
 
 		using var app = appBuilder.Build();
 
@@ -42,4 +44,15 @@ internal static class Program
 
 		app.Run();
 	}
+
+	/// <summary>
+	/// Registers the app services.
+	/// Kept separate (and static) so hot reload can call it again, for every new version of this assembly.
+	/// </summary>
+	private static void ConfigureServices(IServiceCollection services) =>
+		services
+			//
+			.AddRadzenComponents()
+			.AddSingleton<IWtqOptionsSaveService, WtqOptionsSaveService>()
+			.AddTransient<Notifier>();
 }

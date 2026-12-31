@@ -8,6 +8,13 @@
 				"csharpier"
 			],
 			"rollForward": false
+		},
+		"blazorhmr.server": {
+			"version": "0.1.20",
+			"commands": [
+				"blazor-hmr"
+			],
+			"rollForward": false
 		}
 	}
 }
