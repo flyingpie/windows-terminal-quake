@@ -16,7 +16,7 @@
 
 	protected override async Task OnParametersSetAsync()
 	{
-		_screens = await ScreenInfoProvider.GetScreenRectsAsync().NoCtx();
+		_screens = await ScreenInfoProvider.GetScreenRectsAsync();
 
 		_offset = new(
 			x: -Math.Min(0, _screens.Min(s => s.X)) + 400,

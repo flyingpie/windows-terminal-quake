@@ -1,30 +1,40 @@
 namespace Wtq.Services.Win32;
 
-public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowService
+public sealed class Win32WindowService(IWin32 win32)
+	: WtqBackgroundService,
+		IDisposable,
+		IWtqWindowService
 {
 	private readonly ILogger _log = Log.For<Win32WindowService>();
 	private readonly TimeSpan _lookupInterval = TimeSpan.FromSeconds(2);
 	private readonly SemaphoreSlim _lock = new(1);
-	private readonly InitLock _initLock = new();
-
 	private readonly IWin32 _win32 = Guard.Against.Null(win32);
 
 	private DateTimeOffset _nextLookup = DateTimeOffset.MinValue;
 	private ICollection<WtqWindow> _processes = [];
+	private int _isDisposed;
 
 	public async Task CreateAsync(WtqAppOptions opts, CancellationToken cancellationToken)
 	{
 		Guard.Against.Null(opts);
 
-		await InitAsync().NoCtx();
-
 		await CreateProcessAsync(opts).ConfigureAwait(false);
+	}
+
+	public override Task InitAsync(CancellationToken ct = default)
+	{
+		return UpdateProcessesAsync();
 	}
 
 	public void Dispose()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		_lock.Dispose();
-		_initLock.Dispose();
 	}
 
 	public async Task<ICollection<WtqWindow>> FindWindowsAsync(
@@ -34,9 +44,7 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 	{
 		Guard.Against.Null(opts);
 
-		await InitAsync().NoCtx();
-
-		var allWindows = await GetWindowsAsync(cancellationToken).NoCtx();
+		var allWindows = await GetWindowsAsync(cancellationToken);
 
 		// TODO: Logging
 
@@ -50,8 +58,6 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 	public async Task<WtqWindow?> GetForegroundWindowAsync(CancellationToken cancellationToken)
 	{
-		await InitAsync().NoCtx();
-
 		try
 		{
 			// Find the handle of the foreground window.
@@ -103,17 +109,13 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 	public async Task<ICollection<WtqWindow>> GetWindowsAsync(CancellationToken cancellationToken)
 	{
-		await InitAsync().NoCtx();
-
-		await UpdateProcessesAsync().NoCtx();
+		await UpdateProcessesAsync();
 
 		return _processes;
 	}
 
 	private async Task CreateProcessAsync(WtqAppOptions opts)
 	{
-		await InitAsync().NoCtx();
-
 		_log.LogInformation("Creating process for app '{App}'", opts);
 
 		using var process = new Process();
@@ -165,12 +167,7 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 			throw new WtqException($"Error starting process for app '{opts}': {ex.Message}", ex);
 		}
 
-		await UpdateProcessesAsync(force: true).NoCtx();
-	}
-
-	private async Task InitAsync()
-	{
-		await _initLock.InitAsync(() => UpdateProcessesAsync()).NoCtx();
+		await UpdateProcessesAsync(force: true);
 	}
 
 	private async Task UpdateProcessesAsync(bool force = false)
@@ -183,7 +180,7 @@ public sealed class Win32WindowService(IWin32 win32) : IDisposable, IWtqWindowSe
 
 		try
 		{
-			await _lock.WaitAsync().NoCtx();
+			await _lock.WaitAsync();
 
 			if (!force && _nextLookup > DateTimeOffset.UtcNow)
 			{

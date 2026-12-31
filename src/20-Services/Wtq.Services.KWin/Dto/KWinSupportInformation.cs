@@ -35,11 +35,6 @@ public class KWinSupportInformation
 				break;
 			}
 
-			if (string.IsNullOrWhiteSpace(line))
-			{
-				// break;
-			}
-
 			var headerMatch = headerRegex.Match(line);
 			if (headerMatch.Success)
 			{

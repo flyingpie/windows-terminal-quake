@@ -8,37 +8,37 @@ public class AttrUtilsTest
 {
 	private class TestClass
 	{
-		[Display(Name = "The Enum Display Name", Prompt = "The Enum Prompt")]
+		[Display(Name = "The Enum Display Name")]
 		[DefaultValue(HideOnFocusLost.True)]
 		public HideOnFocusLost EnumPropertyWithAttr { get; set; }
 
 		public HideOnFocusLost EnumPropertyWithoutAttr { get; set; }
 
-		[Display(Name = "The Enum Display Name", Prompt = "The Enum Prompt")]
+		[Display(Name = "The Enum Display Name")]
 		[DefaultValue(HideOnFocusLost.True)]
 		public HideOnFocusLost? EnumPropertyNullableWithAttr { get; set; }
 
 		public HideOnFocusLost? EnumPropertyNullableWithoutAttr { get; set; }
 
-		[Display(Name = "The Reference Display Name", Prompt = "The Reference Prompt")]
+		[Display(Name = "The Reference Display Name")]
 		[DefaultValue("The Default Reference Value")]
 		public string RefPropertyWithAttr { get; set; } = null!;
 
 		public string RefPropertyWithoutAttr { get; set; } = null!;
 
-		[Display(Name = "The Reference Display Name", Prompt = "The Reference Prompt")]
+		[Display(Name = "The Reference Display Name")]
 		[DefaultValue("The Default Reference Value")]
 		public string? RefPropertyNullableWithAttr { get; set; }
 
 		public string? RefPropertyNullableWithoutAttr { get; set; }
 
-		[Display(Name = "The Value Display Name", Prompt = "The Value Prompt")]
+		[Display(Name = "The Value Display Name")]
 		[DefaultValue(1234)]
 		public int ValPropertyWithAttr { get; set; }
 
 		public int ValPropertyWithoutAttr { get; set; }
 
-		[Display(Name = "The Value Display Name", Prompt = "The Value Prompt")]
+		[Display(Name = "The Value Display Name")]
 		[DefaultValue(1234)]
 		public int ValPropertyNullableWithAttr { get; set; }
 
@@ -120,12 +120,5 @@ public class AttrUtilsTest
 			nameof(_tc.RefPropertyWithoutAttr),
 			AttrUtils.GetDisplayName(() => _tc.RefPropertyWithoutAttr)
 		);
-	}
-
-	[TestMethod]
-	public void GetDisplayPrompt()
-	{
-		Assert.AreEqual("The Reference Prompt", AttrUtils.GetPrompt(() => _tc.RefPropertyWithAttr));
-		Assert.IsNull(AttrUtils.GetPrompt(() => _tc.RefPropertyWithoutAttr));
 	}
 }

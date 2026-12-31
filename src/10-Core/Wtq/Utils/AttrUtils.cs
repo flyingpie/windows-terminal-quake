@@ -77,9 +77,6 @@ public static class AttrUtils
 	public static string? GetDisplayName(this Expression expr) =>
 		Guard.Against.Null(expr).GetDisplayAttr()?.Name ?? expr.GetMemberInfo()?.Name;
 
-	public static string? GetPrompt(this Expression expr) =>
-		Guard.Against.Null(expr).GetMemberInfo()?.GetCustomAttribute<DisplayAttribute>()?.Prompt;
-
 	public static DisplayAttribute? GetDisplayAttr(this Expression expr) =>
 		Guard.Against.Null(expr).GetMemberInfo()?.GetCustomAttribute<DisplayAttribute>();
 

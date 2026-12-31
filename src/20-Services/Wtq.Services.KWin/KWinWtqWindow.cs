@@ -49,7 +49,7 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	/// <inheritdoc/>
 	public override async Task BringToForegroundAsync()
 	{
-		await _kwinClient.BringToForegroundAsync(_window, CancellationToken.None).NoCtx();
+		await _kwinClient.BringToForegroundAsync(_window, CancellationToken.None);
 	}
 
 	/// <inheritdoc/>
@@ -65,7 +65,7 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 
 	public override async Task<Rectangle> GetWindowRectAsync()
 	{
-		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None).NoCtx();
+		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
 
 		// TODO: Handle null.
 		return w.FrameGeometry?.ToRect() ?? Rectangle.Empty;
@@ -125,38 +125,36 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 
 	public override async Task SetLocationAsync(Point location)
 	{
-		await _kwinClient.MoveWindowAsync(_window, location, CancellationToken.None).NoCtx();
+		await _kwinClient.MoveWindowAsync(_window, location, CancellationToken.None);
 	}
 
 	public override async Task SetPinnedAsync(Rectangle rect)
 	{
-		await _kwinClient.PinWindowAsync(_window, rect, CancellationToken.None).NoCtx();
+		await _kwinClient.PinWindowAsync(_window, rect, CancellationToken.None);
 	}
 
 	public override async Task SetSizeAsync(Size size)
 	{
-		await _kwinClient.ResizeWindowAsync(_window, size, CancellationToken.None).NoCtx();
+		await _kwinClient.ResizeWindowAsync(_window, size, CancellationToken.None);
 	}
 
 	public override async Task SetAlwaysOnTopAsync(bool isAlwaysOnTop)
 	{
-		await _kwinClient
-			.SetWindowAlwaysOnTopAsync(_window, isAlwaysOnTop, CancellationToken.None)
-			.NoCtx();
+		await _kwinClient.SetWindowAlwaysOnTopAsync(_window, isAlwaysOnTop, CancellationToken.None);
 	}
 
 	public override async Task SetTaskbarIconVisibleAsync(bool isVisible)
 	{
-		await _kwinClient
-			.SetTaskbarIconVisibleAsync(_window, isVisible, CancellationToken.None)
-			.NoCtx();
+		await _kwinClient.SetTaskbarIconVisibleAsync(_window, isVisible, CancellationToken.None);
 	}
 
 	public override async Task SetTransparencyAsync(int transparency)
 	{
-		await _kwinClient
-			.SetWindowOpacityAsync(_window, transparency * .01f, CancellationToken.None)
-			.NoCtx();
+		await _kwinClient.SetWindowOpacityAsync(
+			_window,
+			transparency * .01f,
+			CancellationToken.None
+		);
 	}
 
 	public override Task SetWindowTitleAsync(string title)
@@ -167,12 +165,12 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 
 	public override async Task UnpinAsync()
 	{
-		await _kwinClient.UnpinWindowAsync(_window, CancellationToken.None).NoCtx();
+		await _kwinClient.UnpinWindowAsync(_window, CancellationToken.None);
 	}
 
 	public override async Task UpdateAsync()
 	{
-		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None).NoCtx();
+		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
 
 		_isValid = !string.IsNullOrWhiteSpace(w?.InternalId);
 	}

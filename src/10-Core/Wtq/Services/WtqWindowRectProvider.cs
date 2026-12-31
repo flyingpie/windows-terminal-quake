@@ -100,7 +100,7 @@ public class WtqWindowRectProvider(IWtqScreenInfoProvider screenInfoProvider)
 		Guard.Against.Null(app);
 
 		// All available screen rects.
-		var screenRects = await _screenInfoProvider.GetScreenRectsAsync().NoCtx();
+		var screenRects = await _screenInfoProvider.GetScreenRectsAsync();
 
 		// Get possible rectangles to move the app to.
 		var targetRects = GetOffScreenRects(screenRectSrc, windowRectSrc, app.Options);

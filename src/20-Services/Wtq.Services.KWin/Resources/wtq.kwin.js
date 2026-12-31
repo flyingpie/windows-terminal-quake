@@ -146,7 +146,7 @@ kwin.setWindowSize = (window, width, height) => {
 ////////////////////////////////////////////////////////////
 
 // WTQ /////////////////////////////////////////////////////
-wtq.DBUS_SERVICE	= "nl.flyingpie.wtq.svc";
+wtq.DBUS_SERVICE	= "__WTQ_DBUS_SERVICE_NAME__";
 wtq.DBUS_PATH		= "/wtq/kwin";
 wtq.DBUS_INTERFACE	= "wtq.kwin";
 
@@ -218,7 +218,7 @@ wtq.sendResponse = (cmdInfo, params, exception_message) => {
 		JSON.stringify({
 			cmdType: cmdInfo.type,
 			responderId: cmdInfo.responderId,
-			params: params,
+			params: params ?? {},
 			exception_message: exception_message,
 		}));
 };

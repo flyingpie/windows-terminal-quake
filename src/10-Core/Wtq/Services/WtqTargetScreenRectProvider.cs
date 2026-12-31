@@ -27,7 +27,7 @@ public class WtqTargetScreenRectProvider(IWtqScreenInfoProvider screenInfoProvid
 
 				_log.LogTrace("Using screen with index {Index}", screenIndex);
 
-				var screens = await _screenInfoProvider.GetScreenRectsAsync().NoCtx();
+				var screens = await _screenInfoProvider.GetScreenRectsAsync();
 
 				if (screens.Length > screenIndex)
 				{
@@ -45,21 +45,21 @@ public class WtqTargetScreenRectProvider(IWtqScreenInfoProvider screenInfoProvid
 					screens.Length
 				);
 
-				return await _screenInfoProvider.GetPrimaryScreenRectAsync().NoCtx();
+				return await _screenInfoProvider.GetPrimaryScreenRectAsync();
 			}
 
 			case PreferMonitor.Primary:
 			{
 				_log.LogTrace("Using primary screen");
 
-				return await _screenInfoProvider.GetPrimaryScreenRectAsync().NoCtx();
+				return await _screenInfoProvider.GetPrimaryScreenRectAsync();
 			}
 
 			case PreferMonitor.WithCursor:
 			{
 				_log.LogTrace("Using screen with cursor");
 
-				return await _screenInfoProvider.GetScreenWithCursorAsync().NoCtx();
+				return await _screenInfoProvider.GetScreenWithCursorAsync();
 			}
 
 			default:
@@ -70,7 +70,7 @@ public class WtqTargetScreenRectProvider(IWtqScreenInfoProvider screenInfoProvid
 					nameof(opts.PreferMonitor)
 				);
 
-				return await _screenInfoProvider.GetPrimaryScreenRectAsync().NoCtx();
+				return await _screenInfoProvider.GetPrimaryScreenRectAsync();
 			}
 		}
 	}

@@ -20,11 +20,11 @@ public sealed class WinFormsScreenInfoProvider : IWtqScreenInfoProvider
 
 	public async Task<Rectangle> GetScreenWithCursorAsync()
 	{
-		var screens = await GetScreenRectsAsync().NoCtx();
+		var screens = await GetScreenRectsAsync();
 		var cursorPos = Cursor.Position;
 
 		return screens.Any(s => s.Contains(cursorPos))
 			? screens.FirstOrDefault(s => s.Contains(cursorPos))
-			: await GetPrimaryScreenRectAsync().NoCtx();
+			: await GetPrimaryScreenRectAsync();
 	}
 }

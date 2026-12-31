@@ -57,6 +57,14 @@ public static class WtqAppOptionsExtensions
 		return OptionUtils.Cascade<AttachMode>(o => o.AttachMode, app, app.Global);
 	}
 
+	/// <inheritdoc cref="WtqSharedOptions.AttachMoment"/>
+	public static AttachMoment GetAttachMoment(this WtqAppOptions app)
+	{
+		Guard.Against.Null(app);
+
+		return OptionUtils.Cascade<AttachMoment>(o => o.AttachMoment, app, app.Global);
+	}
+
 	/// <inheritdoc cref="WtqSharedOptions.Exclusive"/>
 	public static Exclusive GetExclusive(this WtqAppOptions app)
 	{

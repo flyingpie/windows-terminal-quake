@@ -15,6 +15,6 @@ public static class ServiceCollectionExtensions
 	{
 		Guard.Against.Null(services);
 
-		return services.AddHostedService<WinFormsTrayIconService>();
+		return services.AddWtqBackgroundService<WinFormsTrayIconService>();
 	}
 }

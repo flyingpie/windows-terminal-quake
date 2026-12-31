@@ -19,7 +19,7 @@ public static class ServiceCollectionExtensions
 			.AddSingleton<IKWinClient, KWinClientV2>()
 			.AddSingleton<IWtqWindowService, KWinWindowService>()
 			.AddSingleton<IWtqScreenInfoProvider, KWinScreenInfoProvider>()
-			.AddHostedService<KWinHotkeyService>()
-			.AddHostedServiceSingleton<IWtqDBusObject, WtqDBusObject>();
+			.AddWtqBackgroundService<KWinHotkeyService>()
+			.AddWtqBackgroundService<WtqDBusObject>();
 	}
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Elastic.CommonSchema.Serilog;
 using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
 using Serilog.Events;
@@ -33,24 +34,18 @@ public static class Log
 	public static void Configure(string pathToLogsDir)
 	{
 		var logBuilder = new LoggerConfiguration()
-			// Any logs, so we can see everything in the in-app log viewer.
-			// The configured level is set per sink.
-			.MinimumLevel.Is(LogEventLevel.Verbose)
+			.MinimumLevel.Is(LogLevel)
 			// Console
 			.WriteTo.Console(
 				formatProvider: CultureInfo.InvariantCulture,
-				outputTemplate: LogTemplate,
-				restrictedToMinimumLevel: LogLevel
+				outputTemplate: LogTemplate
 			)
 			// Plain text.
 			.WriteTo.File(
-				fileSizeLimitBytes: 10_000_000,
-				formatProvider: CultureInfo.InvariantCulture,
-				outputTemplate: LogTemplate,
-				path: Path.Combine(pathToLogsDir, "logs-.txt"),
-				restrictedToMinimumLevel: LogLevel,
-				retainedFileCountLimit: 5,
-				rollingInterval: RollingInterval.Day
+				formatter: new EcsTextFormatter(),
+				path: Path.Combine(pathToLogsDir, "logs-.json"),
+				fileSizeLimitBytes: 50_000_000,
+				retainedFileCountLimit: 5
 			);
 
 		Serilog.Log.Logger = logBuilder.CreateLogger();

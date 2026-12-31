@@ -6,23 +6,18 @@ namespace Wtq.Utils;
 /// </summary>
 public sealed class DisposableHandle(Action onDispose) : IDisposable
 {
-	private readonly object _lock = new();
 	private readonly Action _onDispose = Guard.Against.Null(onDispose);
 
-	private bool _isDisposed;
+	private int _isDisposed;
 
 	public void Dispose()
 	{
-		lock (_lock)
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
 		{
-			if (_isDisposed)
-			{
-				return;
-			}
-
-			_onDispose();
-
-			_isDisposed = true;
+			return;
 		}
+
+		_onDispose();
 	}
 }

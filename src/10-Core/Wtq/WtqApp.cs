@@ -4,7 +4,7 @@ namespace Wtq;
 
 /// <summary>
 /// An "app" represents a single window that can be toggled (such as Windows Terminal).<br/>
-///
+/// <br/>
 /// Some traits of an "app":
 /// - It is defined through the WTQ settings;
 /// - It tracks its own state;
@@ -26,6 +26,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	private readonly Dictionary<Rectangle, Rectangle> _prevPositions = [];
 
 	private Point? _lastLoc;
+	private int _isDisposed;
 
 	public WtqApp(
 		IWtqAppToggleService toggler,
@@ -58,7 +59,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	public bool IsOpen
 	{
 		// The "IsOpen" property only makes sense if we're currently not attached to a window.
-		get => IsAttached ? field : false;
+		get => IsAttached && field;
 		private set;
 	} = true;
 
@@ -99,13 +100,19 @@ public sealed class WtqApp : System.IAsyncDisposable
 		_log.LogInformation("Closing app '{App}'", this);
 
 		// Move window off-screen.
-		await _toggler.ToggleOffAsync(this, mods).NoCtx();
+		await _toggler.ToggleOffAsync(this, mods);
 
-		await UpdateWindowPropsAsync().NoCtx();
+		await UpdateWindowPropsAsync();
 	}
 
 	public async ValueTask DisposeAsync()
 	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
 		// TODO: Add ability to close attached processes when app closes.
 		if (!IsAttached)
 		{
@@ -114,10 +121,10 @@ public sealed class WtqApp : System.IAsyncDisposable
 		}
 
 		// Reset window location & size.
-		await ResetLocationAndSizeAsync().NoCtx();
+		await ResetLocationAndSizeAsync();
 
 		// Reset app props.
-		await ResetPropsAsync().NoCtx();
+		await ResetPropsAsync();
 
 		_updateLock.Dispose();
 	}
@@ -162,10 +169,10 @@ public sealed class WtqApp : System.IAsyncDisposable
 		_log.LogDebug("Looking for current screen rect for app {App}", this);
 
 		// Get all screen rects.
-		var screenRects = await _screenInfoProvider.GetScreenRectsAsync().NoCtx();
+		var screenRects = await _screenInfoProvider.GetScreenRectsAsync();
 
 		// Get window rect of this app.
-		var windowRect = await GetWindowRectAsync().NoCtx();
+		var windowRect = await GetWindowRectAsync();
 
 		// Look for screen rect that contains the left-top corner of the app window.
 		// TODO: Use screen with largest overlap instead?
@@ -186,7 +193,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 			windowRect
 		);
 
-		return await _screenInfoProvider.GetPrimaryScreenRectAsync().NoCtx();
+		return await _screenInfoProvider.GetPrimaryScreenRectAsync();
 	}
 
 	public async Task<Rectangle> GetWindowRectAsync()
@@ -196,7 +203,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
 
-		return await Window.GetWindowRectAsync().NoCtx();
+		return await Window.GetWindowRectAsync();
 	}
 
 	public async Task MoveWindowAsync(Point location)
@@ -206,8 +213,8 @@ public sealed class WtqApp : System.IAsyncDisposable
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
 
-		await Window.UnpinAsync().NoCtx();
-		await Window.SetLocationAsync(location).NoCtx();
+		await Window.UnpinAsync();
+		await Window.SetLocationAsync(location);
 
 		_lastLoc = location;
 	}
@@ -229,8 +236,8 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 		IsOpen = true;
 
-		await UpdateLocalAppStateAsync(allowStartNew: true).NoCtx();
-		await UpdateWindowPropsAsync().NoCtx();
+		await UpdateLocalAppStateAsync(allowStartNew: true);
+		await UpdateWindowPropsAsync();
 
 		// If we are not attached to any window, stop the "Open" action, as we don't have anything to open.
 		if (!IsAttached)
@@ -240,10 +247,10 @@ public sealed class WtqApp : System.IAsyncDisposable
 		}
 
 		// Make sure the app has focus.
-		await Window.BringToForegroundAsync().NoCtx();
+		await Window.BringToForegroundAsync();
 
 		// Move app onto screen.
-		await _toggler.ToggleOnAsync(this, mods).NoCtx();
+		await _toggler.ToggleOnAsync(this, mods);
 
 		return true;
 	}
@@ -255,7 +262,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
 
-		await Window.SetSizeAsync(size).NoCtx();
+		await Window.SetSizeAsync(size);
 	}
 
 	public override string ToString() => Name;
@@ -270,22 +277,23 @@ public sealed class WtqApp : System.IAsyncDisposable
 			return;
 		}
 
+		// TODO: Can be disposed
 		// Make sure this method always runs non-concurrently.
 		using var l = await _updateLock
 			.WaitAsync(Cancel.After(TimeSpan.FromSeconds(15)))
 			.ConfigureAwait(false);
 
 		// Ask window to update its state first.
-		await (Window?.UpdateAsync() ?? Task.CompletedTask).NoCtx();
+		await (Window?.UpdateAsync() ?? Task.CompletedTask);
 
 		// Check that if we have a process handle, the process is still active.
 		if (IsAttached)
 		{
-			await UpdateWindowPropsAsync().NoCtx();
+			await UpdateWindowPropsAsync();
 
 			if (Options.GetMaintainPositionAndSize() && _lastLoc != null)
 			{
-				await CheckAndRestoreWindowRectAsync(Window, _lastLoc.Value).NoCtx();
+				await CheckAndRestoreWindowRectAsync(Window, _lastLoc.Value);
 			}
 
 			_log.LogDebug(
@@ -300,7 +308,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		_log.LogDebug("No window attached to app {App}, asking window resolver for one now", this);
 
 		// Ask the window resolver for a new handle.
-		var window = await _windowResolver.GetWindowHandleAsync(Options, allowStartNew).NoCtx();
+		var window = await _windowResolver.GetWindowHandleAsync(Options, allowStartNew);
 
 		// Log a warning if we don't have a window handle at this point.
 		if (window == null)
@@ -313,7 +321,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		// so attach to the newly acquired handle.
 		_log.LogInformation("Got window for app {App}, attaching", this);
 
-		await AttachToWindowAsync(window).NoCtx();
+		await AttachToWindowAsync(window);
 	}
 
 	/// <summary>
@@ -331,7 +339,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		}
 
 		// Fetch current window location.
-		var rect = await window.GetWindowRectAsync().NoCtx();
+		var rect = await window.GetWindowRectAsync();
 
 		// Check the distance between where we last left the window, and where it is now.
 		var dist = rect.Location.DistanceTo(lastLoc);
@@ -349,11 +357,11 @@ public sealed class WtqApp : System.IAsyncDisposable
 			// Have the toggle re-do the toggling, with the current (possibly changed) screen setup.
 			if (IsOpen)
 			{
-				await _toggler.ToggleOnAsync(this, ToggleModifiers.Instant).NoCtx();
+				await _toggler.ToggleOnAsync(this, ToggleModifiers.Instant);
 			}
 			else
 			{
-				await _toggler.ToggleOffAsync(this, ToggleModifiers.Instant).NoCtx();
+				await _toggler.ToggleOffAsync(this, ToggleModifiers.Instant);
 			}
 		}
 	}
@@ -370,10 +378,10 @@ public sealed class WtqApp : System.IAsyncDisposable
 		Window = window;
 
 		// Ask window to update its state.
-		await window.UpdateAsync().NoCtx();
+		await window.UpdateAsync();
 
 		// Move the window off the screen ASAP (e.g. without animating).
-		await CloseAsync(ToggleModifiers.Instant).NoCtx();
+		await CloseAsync(ToggleModifiers.Instant);
 	}
 
 	/// <summary>
@@ -387,32 +395,32 @@ public sealed class WtqApp : System.IAsyncDisposable
 		}
 
 		// Always on top.
-		await Window.SetAlwaysOnTopAsync(Options.GetAlwaysOnTop()).NoCtx();
+		await Window.SetAlwaysOnTopAsync(Options.GetAlwaysOnTop());
 
 		// Opacity.
-		await Window.SetTransparencyAsync(Options.GetOpacity()).NoCtx();
+		await Window.SetTransparencyAsync(Options.GetOpacity());
 
 		// Window Title.
 		var title = Options.WindowTitleOverride;
 		if (!string.IsNullOrWhiteSpace(title))
 		{
-			await Window.SetWindowTitleAsync(title).NoCtx();
+			await Window.SetWindowTitleAsync(title);
 		}
 
 		// Taskbar icon visibility.
 		switch (Options.GetTaskbarIconVisibility())
 		{
 			case TaskbarIconVisibility.AlwaysHidden:
-				await Window.SetTaskbarIconVisibleAsync(false).NoCtx();
+				await Window.SetTaskbarIconVisibleAsync(false);
 				break;
 			case TaskbarIconVisibility.AlwaysVisible:
-				await Window.SetTaskbarIconVisibleAsync(true).NoCtx();
+				await Window.SetTaskbarIconVisibleAsync(true);
 				break;
 			case TaskbarIconVisibility.WhenAppVisible:
-				await Window.SetTaskbarIconVisibleAsync(IsOpen).NoCtx();
+				await Window.SetTaskbarIconVisibleAsync(IsOpen);
 				break;
 			default:
-				await Window.SetTaskbarIconVisibleAsync(true).NoCtx();
+				await Window.SetTaskbarIconVisibleAsync(true);
 				break;
 		}
 	}
@@ -428,13 +436,13 @@ public sealed class WtqApp : System.IAsyncDisposable
 		}
 
 		// Restore "always on top" state.
-		await Window.SetAlwaysOnTopAsync(false).NoCtx();
+		await Window.SetAlwaysOnTopAsync(false);
 
 		// Restore taskbar icon visibility.
-		await Window.SetTaskbarIconVisibleAsync(true).NoCtx();
+		await Window.SetTaskbarIconVisibleAsync(true);
 
 		// Restore opacity.
-		await Window.SetTransparencyAsync(100).NoCtx();
+		await Window.SetTransparencyAsync(100);
 	}
 
 	/// <summary>
@@ -443,7 +451,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	private async Task ResetLocationAndSizeAsync()
 	{
 		// Get the screen with the cursor, to move the window to.
-		var scr = await _screenInfoProvider.GetScreenWithCursorAsync().NoCtx();
+		var scr = await _screenInfoProvider.GetScreenWithCursorAsync();
 
 		// Calculate a convenient target location & size for the window.
 		var dstSize = scr.Size.MultiplyF(.9f);
@@ -456,10 +464,10 @@ public sealed class WtqApp : System.IAsyncDisposable
 		);
 
 		// Move first.
-		await MoveWindowAsync(dstLoc).NoCtx();
+		await MoveWindowAsync(dstLoc);
 
 		// ...then resize, since in some cases (at least on KWin), we can only resize visible windows it seems.
-		await ResizeWindowAsync(dstSize).NoCtx();
+		await ResizeWindowAsync(dstSize);
 	}
 
 	private bool IsOptionsValid()

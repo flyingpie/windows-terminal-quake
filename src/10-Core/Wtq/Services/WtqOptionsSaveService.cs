@@ -8,7 +8,7 @@ public class WtqOptionsSaveService(IPlatformService platform) : IWtqOptionsSaveS
 	{
 		Guard.Against.Null(options);
 
-		await File.WriteAllTextAsync(_platform.PathToWtqConf, Write(options)).NoCtx();
+		await File.WriteAllTextAsync(_platform.PathToWtqConf, Write(options));
 	}
 
 	public string Write(WtqOptions options)

@@ -33,7 +33,7 @@
 			Name = WtqConstants.GetRandomPlaceholderName(),
 		});
 
-		await SaveService.SaveAsync(GlobalOpts).NoCtx();
+		await SaveService.SaveAsync(GlobalOpts);
 	}
 
 	private async Task DeleteAppAsync(WtqAppOptions app)
@@ -48,7 +48,7 @@
 		{
 			GlobalOpts.Apps.Remove(app);
 
-			await SaveService.SaveAsync(GlobalOpts).NoCtx();
+			await SaveService.SaveAsync(GlobalOpts);
 		}
 	}
 

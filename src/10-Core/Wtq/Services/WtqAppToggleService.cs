@@ -34,13 +34,11 @@ public class WtqAppToggleService(
 
 		// Get rect of the screen where the app needs to go to.
 		// Usually the screen with the cursor.
-		var screenRectDst = await _targetScreenRectProvider
-			.GetTargetScreenRectAsync(app.Options)
-			.NoCtx();
+		var screenRectDst = await _targetScreenRectProvider.GetTargetScreenRectAsync(app.Options);
 
 		// Get current window rect.
 		// Used to grab the current size, if we're not allowed to resize the window.
-		var windowRectCur = await app.GetWindowRectAsync().NoCtx();
+		var windowRectCur = await app.GetWindowRectAsync();
 
 		// Source & target rects.
 		// Note that "current" and "source" rects are often the same, but _can_ be different.
@@ -58,14 +56,18 @@ public class WtqAppToggleService(
 		// predictable animations.
 		//
 		// The "dest" rect, where we want the app to move to.
-		var windowRectDst = await _windowRectProvider
-			.GetOnScreenRectAsync(screenRectDst, windowRectCur, app)
-			.NoCtx();
+		var windowRectDst = await _windowRectProvider.GetOnScreenRectAsync(
+			screenRectDst,
+			windowRectCur,
+			app
+		);
 
 		// The "source" rect, where the window is coming from.
-		var windowRectSrc = await _windowRectProvider
-			.GetOffScreenRectAsync(screenRectDst, windowRectDst, app)
-			.NoCtx();
+		var windowRectSrc = await _windowRectProvider.GetOffScreenRectAsync(
+			screenRectDst,
+			windowRectDst,
+			app
+		);
 
 		_log.LogDebug(
 			"ToggleOn app '{App}' from '{From}' to '{To}'",
@@ -83,27 +85,25 @@ public class WtqAppToggleService(
 
 			// Note that on KWin, it seems we're only allowed to resize windows when they're on-screen.
 			// So move first, then resize.
-			await app.MoveWindowAsync(windowRectDst.Location).NoCtx();
-			await app.ResizeWindowAsync(windowRectDst.Size).NoCtx();
+			await app.MoveWindowAsync(windowRectDst.Location);
+			await app.ResizeWindowAsync(windowRectDst.Size);
 			return;
 		}
 
 		// Resize window.
-		await app.ResizeWindowAsync(windowRectDst.Size).NoCtx();
+		await app.ResizeWindowAsync(windowRectDst.Size);
 
 		// Move window.
-		await _tween
-			.AnimateAsync(
-				src: windowRectSrc.Value.Location,
-				dst: windowRectDst.Location,
-				durationMs: durationMs,
-				animType: app.Options.GetAnimationTypeToggleOn(),
-				move: app.MoveWindowAsync
-			)
-			.NoCtx();
+		await _tween.AnimateAsync(
+			src: windowRectSrc.Value.Location,
+			dst: windowRectDst.Location,
+			durationMs: durationMs,
+			animType: app.Options.GetAnimationTypeToggleOn(),
+			move: app.MoveWindowAsync
+		);
 
 		// Resize window.
-		await app.ResizeWindowAsync(windowRectDst.Size).NoCtx();
+		await app.ResizeWindowAsync(windowRectDst.Size);
 	}
 
 	/// <inheritdoc/>
@@ -116,13 +116,15 @@ public class WtqAppToggleService(
 
 		// Get the screen rectangle.
 		// Used to find free space we can move the window to.
-		var screenRectSrc = await app.GetScreenRectAsync().NoCtx();
+		var screenRectSrc = await app.GetScreenRectAsync();
 
 		// Source & target rects.
-		var windowRectSrc = await app.GetWindowRectAsync().NoCtx();
-		var windowRectDst = await _windowRectProvider
-			.GetOffScreenRectAsync(screenRectSrc: screenRectSrc, windowRectSrc: windowRectSrc, app)
-			.NoCtx();
+		var windowRectSrc = await app.GetWindowRectAsync();
+		var windowRectDst = await _windowRectProvider.GetOffScreenRectAsync(
+			screenRectSrc: screenRectSrc,
+			windowRectSrc: windowRectSrc,
+			app
+		);
 
 		// Store the position the window was before toggling it off.
 		app.SetPrevPosition(screenRectSrc, windowRectSrc);
@@ -143,38 +145,34 @@ public class WtqAppToggleService(
 
 			// Note that on KWin, it seems we're only allowed to resize windows when they're on-screen.
 			// So move first, then resize.
-			await app.MoveWindowAsync(BehindScreenLocation).NoCtx();
+			await app.MoveWindowAsync(BehindScreenLocation);
 
 			// Pin window so it doesn't move until we touch it again.
-			await app
-				.Window.SetPinnedAsync(
-					new Rectangle(
-						BehindScreenLocation.X,
-						BehindScreenLocation.Y,
-						windowRectSrc.Width,
-						windowRectSrc.Height
-					)
+			await app.Window.SetPinnedAsync(
+				new Rectangle(
+					BehindScreenLocation.X,
+					BehindScreenLocation.Y,
+					windowRectSrc.Width,
+					windowRectSrc.Height
 				)
-				.NoCtx();
+			);
 			return;
 		}
 
 		// Resize window.
-		await app.ResizeWindowAsync(windowRectDst.Value.Size).NoCtx();
+		await app.ResizeWindowAsync(windowRectDst.Value.Size);
 
 		// Move window.
-		await _tween
-			.AnimateAsync(
-				src: windowRectSrc.Location,
-				dst: windowRectDst.Value.Location,
-				durationMs: durationMs,
-				animType: app.Options.GetAnimationTypeToggleOff(),
-				move: app.MoveWindowAsync
-			)
-			.NoCtx();
+		await _tween.AnimateAsync(
+			src: windowRectSrc.Location,
+			dst: windowRectDst.Value.Location,
+			durationMs: durationMs,
+			animType: app.Options.GetAnimationTypeToggleOff(),
+			move: app.MoveWindowAsync
+		);
 
 		// Pin window so it doesn't move until we touch it again.
-		await app.Window.SetPinnedAsync(windowRectDst.Value).NoCtx();
+		await app.Window.SetPinnedAsync(windowRectDst.Value);
 	}
 
 	/// <summary>

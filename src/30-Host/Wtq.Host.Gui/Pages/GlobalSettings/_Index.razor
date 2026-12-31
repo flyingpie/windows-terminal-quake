@@ -28,7 +28,7 @@
 
 	private async Task SaveAsync()
 	{
-		await SaveService.SaveAsync(GlobalOpts).NoCtx();
+		await SaveService.SaveAsync(GlobalOpts);
 
 		NotificationService.Notify(NotificationSeverity.Info, "Settings saved");
 	}
@@ -66,19 +66,26 @@
 		@* TODO: Messages without a member name only *@
 		@* <ValidationMessages /> *@
 
-		<RadzenFieldset Text="Apps">
-			<RadzenStack Gap="1rem">
+		<RadzenFieldset Text="GUI">
+			<RadzenStack Stack="1rem">
 
-				<HotkeysSetting															Get="() => GlobalOpts.Hotkeys"						Set="v => GlobalOpts.Hotkeys = v" />
+				<!-- Show UI on start -->
+				<WtqSettingCheckBox					TProperty="bool?"					Get="() => GlobalOpts.ShowUiOnStart"				Set="v => GlobalOpts.ShowUiOnStart = v"					Default="() => GlobalOpts.ShowUiOnStart" />
 
 			</RadzenStack>
 		</RadzenFieldset>
 
-		<RadzenFieldset Text="Process">
+		<RadzenFieldset Text="Apps">
 			<RadzenStack Gap="1rem">
+
+				<!-- Hotkeys -->
+				<HotkeysSetting															Get="() => GlobalOpts.Hotkeys"						Set="v => GlobalOpts.Hotkeys = v" />
 
 				<!-- Attach mode -->
 				<WtqSettingRadio					TProperty="AttachMode"				Get="() => GlobalOpts.AttachMode"					Set="v => GlobalOpts.AttachMode = v"					Default="() => GlobalOpts.AttachMode" />
+
+				<!-- Attach moment -->
+				<WtqSettingRadio					TProperty="AttachMoment"			Get="() => GlobalOpts.AttachMoment"					Set="v => GlobalOpts.AttachMoment = v"					Default="() => GlobalOpts.AttachMoment" />
 
 			</RadzenStack>
 		</RadzenFieldset>
@@ -157,15 +164,6 @@
 
 				<!-- Animation type (toggle OFF) -->
 				<WtqSettingRadio					TProperty="AnimationType"			Get="() => GlobalOpts.AnimationTypeToggleOff"		Set="v => GlobalOpts.AnimationTypeToggleOff = v"		Default="() => GlobalOpts.AnimationTypeToggleOff" />
-
-			</RadzenStack>
-		</RadzenFieldset>
-
-		<RadzenFieldset Text="GUI">
-			<RadzenStack Stack="1rem">
-
-				<!-- Show UI on start -->
-				<WtqSettingCheckBox					TProperty="bool?"					Get="() => GlobalOpts.ShowUiOnStart"				Set="v => GlobalOpts.ShowUiOnStart = v"					Default="() => GlobalOpts.ShowUiOnStart" />
 
 			</RadzenStack>
 		</RadzenFieldset>

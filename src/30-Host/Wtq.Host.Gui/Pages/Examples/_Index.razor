@@ -27,7 +27,7 @@
 		var app = flavor.Factory(example);
 		opt.Apps.Add(app);
 
-		await SaveService.SaveAsync(opt).NoCtx();
+		await SaveService.SaveAsync(opt);
 
 		NavMan.NavigateTo($"/apps/{app.Name}");
 	}

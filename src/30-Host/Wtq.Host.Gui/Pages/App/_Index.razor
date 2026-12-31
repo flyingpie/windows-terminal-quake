@@ -37,7 +37,7 @@
 
 	private async Task SaveAsync()
 	{
-		await SaveService.SaveAsync(GlobalOpts).NoCtx();
+		await SaveService.SaveAsync(GlobalOpts);
 
 		NotificationService.Notify(NotificationSeverity.Info, "Settings saved");
 	}
@@ -93,6 +93,12 @@
 				<!-- Hotkeys -->
 				<HotkeysSetting															Get="() => AppOpts.Hotkeys"						Set="v => AppOpts.Hotkeys = v" />
 
+				<!-- Attach mode -->
+				<WtqSettingRadio					TProperty="AttachMode"				Get="() => AppOpts.AttachMode"					Set="v => AppOpts.AttachMode = v"					Default="() => GlobalOpts.AttachMode" />
+
+				<!-- Attach moment -->
+				<WtqSettingRadio					TProperty="AttachMoment"			Get="() => AppOpts.AttachMoment"				Set="v => AppOpts.AttachMoment = v"					Default="() => GlobalOpts.AttachMoment" />
+
 			</RadzenStack>
 		</RadzenFieldset>
 
@@ -119,9 +125,6 @@
 
 				<!-- Startup arguments -->
 				<ArgumentsSetting														Get="() => AppOpts.ArgumentList"				Set="v => AppOpts.ArgumentList = v!" />
-
-				<!-- Attach mode -->
-				<WtqSettingRadio					TProperty="AttachMode"				Get="() => AppOpts.AttachMode"					Set="v => AppOpts.AttachMode = v"					Default="() => GlobalOpts.AttachMode" />
 
 				<!-- Main window -->
 				<WtqSettingRadio					TProperty="MainWindowState"			Get="() => AppOpts.MainWindow"					Set="v => AppOpts.MainWindow = v"					Default="() => AppOpts.MainWindow" />

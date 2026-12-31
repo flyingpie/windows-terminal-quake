@@ -11,7 +11,7 @@ namespace Wtq.Services.KWin;
 /// TODO: DBus-only shortcut registration (we did get listening to key press events working, actual registration proved more difficult).
 /// TODO: Fetch known WTQ shortcut names, instead of the fixed index-based names.
 /// </summary>
-internal sealed class KWinHotkeyService : BackgroundService
+internal sealed class KWinHotkeyService : WtqBackgroundService
 {
 	/// <summary>
 	/// Hotkeys are registered as "shortcuts" in KWin, and they need at least an id, by which they're uniquely identified.<br/>
@@ -46,7 +46,7 @@ internal sealed class KWinHotkeyService : BackgroundService
 
 	public KWinHotkeyService(
 		IDBusConnection dbus,
-		IWtqDBusObject dbusObj,
+		WtqDBusObject dbusObj,
 		IOptionsMonitor<WtqOptions> opts,
 		IKWinClient kwinClient,
 		IWtqBus bus
@@ -55,7 +55,7 @@ internal sealed class KWinHotkeyService : BackgroundService
 		_kwinClient = Guard.Against.Null(kwinClient);
 		_opts = Guard.Against.Null(opts);
 		_dbus = Guard.Against.Null(dbus);
-		_dbusObj = Guard.Against.Null(dbusObj as WtqDBusObject); // TODO: Make nicer.
+		_dbusObj = Guard.Against.Null(dbusObj);
 		_bus = Guard.Against.Null(bus);
 
 		// Update registrations every time the settings file is reloaded.
@@ -72,36 +72,12 @@ internal sealed class KWinHotkeyService : BackgroundService
 		);
 	}
 
-	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-	{
-		var kwinService = await _dbus.GetKWinServiceAsync().NoCtx();
-		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
-		_kwinComponent = kwinService.CreateComponent("/component/kwin");
-
-		_dbusObj.OnPressShortcut(
-			(arg) =>
-			{
-				_bus.Publish(new WtqHotkeyPressedEvent(arg));
-
-				return Task.CompletedTask;
-			}
-		);
-
-		// Register hotkeys on WTQ start.
-		await RegisterAllAsync(stoppingToken);
-
-		await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).NoThrowAwaitable();
-
-		// Cleanup shortcuts (unless hotkey reset has been disabled).
-		await UnregisterAllAsync(stoppingToken).NoCtx();
-	}
-
 	public async Task RegisterAllAsync(CancellationToken cancellationToken)
 	{
 		_log.LogInformation("Registering hotkeys");
 
 		// Make this part thread-safe.
-		using var l = await _lock.WaitAsync(cancellationToken).NoCtx();
+		using var l = await _lock.WaitAsync(cancellationToken);
 
 		// Reset all shortcuts.
 		await UnregisterAllAsync(cancellationToken);
@@ -129,7 +105,7 @@ internal sealed class KWinHotkeyService : BackgroundService
 
 		foreach (var kwinShortcutName in kwinShortcutNames)
 		{
-			if (await _kGlobalAccel.UnregisterAsync("kwin", kwinShortcutName).NoCtx())
+			if (await _kGlobalAccel.UnregisterAsync("kwin", kwinShortcutName))
 			{
 				_log.LogDebug("Unregistered {Name}", kwinShortcutName);
 			}
@@ -140,7 +116,32 @@ internal sealed class KWinHotkeyService : BackgroundService
 		}
 
 		// Some GC-like flush.
-		await _kwinComponent.CleanUpAsync().NoCtx();
+		await _kwinComponent.CleanUpAsync();
+	}
+
+	public override async Task StartAsync(CancellationToken ct = default)
+	{
+		var kwinService = await _dbus.GetKWinServiceAsync();
+		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
+		_kwinComponent = kwinService.CreateComponent("/component/kwin");
+
+		_dbusObj.OnPressShortcut(
+			(arg) =>
+			{
+				_bus.Publish(new WtqHotkeyPressedEvent(arg));
+
+				return Task.CompletedTask;
+			}
+		);
+
+		// Register hotkeys on WTQ start.
+		await RegisterAllAsync(ct);
+	}
+
+	public override async Task StopAsync(CancellationToken ct = default)
+	{
+		// Cleanup shortcuts (unless hotkey reset has been disabled).
+		await UnregisterAllAsync(ct);
 	}
 
 	private async Task RegisterGlobalHotkeysAsync(CancellationToken cancellationToken)
@@ -155,7 +156,7 @@ internal sealed class KWinHotkeyService : BackgroundService
 
 			_log.LogInformation("Registering global hotkey '{Key}' with id '{Id}'", hk, id);
 
-			await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken).NoCtx();
+			await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken);
 		}
 	}
 
@@ -180,9 +181,7 @@ internal sealed class KWinHotkeyService : BackgroundService
 					app
 				);
 
-				await _kwinClient
-					.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken)
-					.NoCtx();
+				await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken);
 			}
 		}
 	}
