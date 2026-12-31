@@ -32,7 +32,14 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	/// - Is the window still valid/movable/whatever?
 	/// - etc.
 	/// </summary>
-	public override bool IsValid => _isValid;
+	// public override bool IsValid => _isValid;
+
+	public override async Task<bool> IsValidAsync()
+	{
+		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
+
+		return !string.IsNullOrWhiteSpace(w?.InternalId);
+	}
 
 	[CanBeMatchedOn]
 	public override string? Name => _window?.ResourceName;

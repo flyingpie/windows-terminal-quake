@@ -96,9 +96,15 @@ public sealed class WtqAppRepo(
 	}
 
 	/// <inheritdoc/>
-	public IEnumerable<WtqApp> GetOpen()
+	public async IAsyncEnumerable<WtqApp> GetOpenAsync()
 	{
-		return GetAll().Where(a => a.IsOpen);
+		foreach (var app in GetAll())
+		{
+			if (await app.IsOpenAsync())
+			{
+				yield return app;
+			}
+		}
 	}
 
 	/// <inheritdoc/>

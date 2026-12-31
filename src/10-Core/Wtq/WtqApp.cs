@@ -49,19 +49,46 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// <summary>
 	/// Whether an active process is being tracked by this app instance.
 	/// </summary>
-	[MemberNotNullWhen(true, nameof(Window))]
-	public bool IsAttached => Window?.IsValid ?? false;
+	// [MemberNotNullWhen(true, nameof(Window))]
+	public Task<bool> IsAttachedAsync() => Window?.IsValidAsync() ?? Task.FromResult(false);
 
 	/// <summary>
 	/// Whether the app is currently toggled onto the screen.<br/>
 	/// Starts in the "true" state, as we presume the window is on-screen when we attach to it.
 	/// </summary>
-	public bool IsOpen
+	// public bool IsOpen
+	// {
+	// 	// The "IsOpen" property only makes sense if we're currently not attached to a window.
+	// 	get => IsAttached && field;
+	// 	private set;
+	// } = true;
+
+	public async Task<bool> IsOpenAsync()
 	{
-		// The "IsOpen" property only makes sense if we're currently not attached to a window.
-		get => IsAttached && field;
-		private set;
-	} = true;
+		var rect = await GetWindowRectAsync();
+		var screens = await _screenInfoProvider.GetScreenRectsAsync();
+
+		// See if the app window is overlapping with any screen, have a little margin so we ignore
+		// return screens.Any(s => Rectangle.Intersect(s, rect).Area() > 50f);
+
+		foreach (var scr in screens)
+		{
+			var area = Rectangle.Intersect(scr, rect);
+			var overlap = area.Area();
+
+			if (overlap > 50f)
+			{
+				_log.LogInformation(
+					"App is on screen {Screen}, with an overlap of {Overlap} ({Area})",
+					scr,
+					overlap,
+					area
+				);
+			}
+		}
+
+		return false;
+	}
 
 	/// <summary>
 	/// The name of the app, as configured in the settings file.<br/>
@@ -84,7 +111,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// </summary>
 	public async Task<bool> AttachAsync()
 	{
-		if (IsAttached)
+		if (await IsAttachedAsync())
 		{
 			_log.LogDebug(
 				"Window handle '{Window}' for app '{App}' is still active, skipping update",
@@ -116,7 +143,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		Window = window;
 
 		// Ask window to update its state.
-		await window.UpdateAsync();
+		// await UpdateAsync();
 
 		// Move the window off the screen ASAP (e.g. without animating).
 		await CloseAsync(ToggleModifiers.Instant);
@@ -129,14 +156,14 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// </summary>
 	public async Task CloseAsync(ToggleModifiers mods = ToggleModifiers.None)
 	{
-		if (!IsOpen)
+		if (!await IsOpenAsync())
 		{
 			return;
 		}
 
-		IsOpen = false;
+		// IsOpen = false;
 
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			_log.LogWarning("Attempted to close inactive app {App}", this);
 			return;
@@ -159,7 +186,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		}
 
 		// TODO: Add ability to close attached processes when app closes.
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			_log.LogDebug("App is not attached, not doing anything for cleanup");
 			return;
@@ -208,7 +235,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// </summary>
 	public async Task<Rectangle> GetScreenRectAsync()
 	{
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
@@ -245,7 +272,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 	public async Task<Rectangle> GetWindowRectAsync()
 	{
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
@@ -255,7 +282,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 	public async Task MoveWindowAsync(Point location)
 	{
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
@@ -275,7 +302,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 		_log.LogInformation("Opening app '{App}'", this);
 
-		if (IsOpen)
+		if (await IsOpenAsync())
 		{
 			_log.LogWarning("App '{App}' is already open, skipping further actions", this);
 			return false;
@@ -284,7 +311,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		await AttachAsync();
 
 		// If we are not attached to any window, stop the "Open" action, as we don't have anything to open.
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			_log.LogWarning("App '{App}' is not attached, skipping further action", this);
 			return false;
@@ -296,7 +323,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		// Move app onto screen.
 		await _toggler.ToggleOnAsync(this, mods);
 
-		IsOpen = true;
+		// IsOpen = true;
 
 		await UpdateAsync();
 
@@ -305,7 +332,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 	public async Task ResizeWindowAsync(Size size)
 	{
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
@@ -318,7 +345,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// <summary>
 	/// Updates the state of the <see cref="WtqApp"/> object to reflect running processes on the system.
 	/// </summary>
-	private async Task UpdateAsync()
+	public async Task UpdateAsync()
 	{
 		// Make sure app options are valid.
 		if (!IsOptionsValid())
@@ -327,7 +354,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		}
 
 		// Check that if we have a process handle, the process is still active.
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			return;
 		}
@@ -351,7 +378,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// </summary>
 	private async Task CheckAndRestoreWindowRectAsync(WtqWindow window, Point lastLoc)
 	{
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			return;
 		}
@@ -373,7 +400,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 			);
 
 			// Have the toggle re-do the toggling, with the current (possibly changed) screen setup.
-			if (IsOpen)
+			if (await IsOpenAsync())
 			{
 				await _toggler.ToggleOnAsync(this, ToggleModifiers.Instant);
 			}
@@ -389,7 +416,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// </summary>
 	private async Task UpdateWindowPropsAsync()
 	{
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			return;
 		}
@@ -423,7 +450,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 				await Window.SetTaskbarIconVisibleAsync(true);
 				break;
 			case TaskbarIconVisibility.WhenAppVisible:
-				await Window.SetTaskbarIconVisibleAsync(IsOpen);
+				await Window.SetTaskbarIconVisibleAsync(await IsOpenAsync());
 				break;
 			default:
 				await Window.SetTaskbarIconVisibleAsync(true);
@@ -436,7 +463,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	/// </summary>
 	private async Task ResetPropsAsync()
 	{
-		if (!IsAttached)
+		if (!await IsAttachedAsync())
 		{
 			return;
 		}

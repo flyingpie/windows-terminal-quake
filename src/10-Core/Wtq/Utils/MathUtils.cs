@@ -2,6 +2,8 @@ namespace Wtq.Utils;
 
 public static class MathUtils
 {
+	public static float Area(this Rectangle rect) => rect.Size.Width * rect.Size.Height;
+
 	/// <summary>
 	/// Rounds up <paramref name="f"/>, and returns it as an integer.
 	/// </summary>

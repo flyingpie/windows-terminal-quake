@@ -27,7 +27,9 @@ public abstract class WtqWindow : IEquatable<WtqWindow>, IEqualityComparer<WtqWi
 	/// <summary>
 	/// Whether the window handle is still pointing to an existing window.
 	/// </summary>
-	public abstract bool IsValid { get; }
+	// public abstract bool IsValid { get; }
+
+	public abstract Task<bool> IsValidAsync();
 
 	/// <summary>
 	/// A descriptive name of the window, often (close to) the process name.

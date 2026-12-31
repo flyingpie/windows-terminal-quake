@@ -23,10 +23,12 @@ public sealed class Win32WtqWindow : WtqWindow
 
 	public bool IsMainWindow => _window.IsMainWindow;
 
-	public override bool IsValid =>
-		!_window.HasExited
-		&& // Check whether the process that owns the window is still running.
-		_win32.IsValidWindow(_window.WindowHandle); // Check whether the window itself is still valid (could be closed while the owning process is still running).
+	public override async Task<bool> IsValidAsync()
+	{
+		return !_window.HasExited
+			&& // Check whether the process that owns the window is still running.
+			_win32.IsValidWindow(_window.WindowHandle); // Check whether the window itself is still valid (could be closed while the owning process is still running).
+	}
 
 	[CanBeMatchedOn]
 	public override string? Name => _window.ProcessName;

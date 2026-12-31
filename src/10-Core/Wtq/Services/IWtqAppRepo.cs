@@ -23,7 +23,7 @@ public interface IWtqAppRepo
 	/// <summary>
 	/// Returns the app that is currently toggled onto the screen (if any).
 	/// </summary>
-	IEnumerable<WtqApp> GetOpen();
+	IAsyncEnumerable<WtqApp> GetOpenAsync();
 
 	/// <summary>
 	/// Returns the "primary" app, currently just the first one in the settings list (if any).

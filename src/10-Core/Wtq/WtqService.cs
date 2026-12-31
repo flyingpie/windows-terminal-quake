@@ -59,11 +59,18 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		// Wait for service-wide lock.
 		using var l = await _lock.WaitOneSecondAsync();
 
+		await app.UpdateAsync();
+
 		// "Switching apps"
 		// If previously toggled apps (that are not the to-be-toggled app) are still open, close them first.
 		var isSwitching = false;
-		foreach (var open in _appRepo.GetOpen().Where(o => o != app).ToList())
+		await foreach (var open in _appRepo.GetOpenAsync())
 		{
+			if (open == app)
+			{
+				continue;
+			}
+
 			// If either this app, or the active one, wants to be the _only_ active one, close the open one.
 			if (
 				app.Options.GetExclusive() != Exclusive.Always
@@ -95,10 +102,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		}
 
 		// Make sure the app is on the current virtual desktop
-		if (
-			app is { IsOpen: true, Window: not null }
-			&& !(await app.Window.IsOnCurrentVirtualDesktopAsync())
-		)
+		if (await app.IsOpenAsync() && !await app.Window.IsOnCurrentVirtualDesktopAsync())
 		{
 			// Note that we're not returning from this scope, as we may still need to re-focus.
 			_log.LogInformation("Moving app '{App}' to current virtual desktop", app);
@@ -106,7 +110,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		}
 
 		// App is already open, but does not have focus. Re-focus now.
-		if (app is { IsOpen: true, Window: not null } && !(await app.Window.HasFocusAsync()))
+		if (await app.IsOpenAsync() && !await app.Window.HasFocusAsync())
 		{
 			_log.LogInformation("Re-focusing app '{App}'", app);
 			await app.Window.BringToForegroundAsync();
@@ -114,7 +118,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		}
 
 		// Toggling app OFF
-		if (app.IsOpen)
+		if (await app.IsOpenAsync())
 		{
 			// Toggle OFF
 			_log.LogInformation("Closing previously open app '{App}'", app);
@@ -160,7 +164,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			_previouslyFocussedApps.Remove(prev);
 
 			// Skip windows that are managed by WTQ and currently toggled off.
-			if (prev.App is { IsOpen: false })
+			if (!await prev.App.IsOpenAsync())
 			{
 				_log.LogDebug(
 					"Skipping window '{Window}', as it is being handled by WTQ, and is toggled OFF",
