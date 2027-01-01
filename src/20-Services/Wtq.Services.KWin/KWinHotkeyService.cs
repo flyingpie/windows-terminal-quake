@@ -1,9 +1,6 @@
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Wtq.Configuration;
 using Wtq.Events;
-using Wtq.Services.KWin.DBus;
-using Wtq.Services.KWin.DBus.Generated;
 
 namespace Wtq.Services.KWin;
 
@@ -11,7 +8,7 @@ namespace Wtq.Services.KWin;
 /// TODO: DBus-only shortcut registration (we did get listening to key press events working, actual registration proved more difficult).
 /// TODO: Fetch known WTQ shortcut names, instead of the fixed index-based names.
 /// </summary>
-internal sealed class KWinHotkeyService : WtqBackgroundService
+internal sealed class KWinHotkeyService : WtqBackgroundService, IDisposable
 {
 	/// <summary>
 	/// Hotkeys are registered as "shortcuts" in KWin, and they need at least an id, by which they're uniquely identified.<br/>
@@ -24,15 +21,10 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 	private readonly WtqSemaphoreSlim _lock = new();
 
 	// Set in constructor.
-	private readonly IDBusConnection _dbus;
 	private readonly IOptionsMonitor<WtqOptions> _opts;
 	private readonly IKWinClient _kwinClient;
-	private readonly WtqDBusObject _dbusObj;
-	private readonly IWtqBus _bus;
 
-	// Set on service init.
-	private KGlobalAccel _kGlobalAccel = null!;
-	private Component _kwinComponent = null!;
+	private int _isDisposed;
 
 	/// <summary>
 	/// When registering a shortcut with the same id multiple times (in the KWin script),
@@ -44,32 +36,52 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 	/// </summary>
 	private int _shortcutId;
 
-	public KWinHotkeyService(
-		IDBusConnection dbus,
-		WtqDBusObject dbusObj,
-		IOptionsMonitor<WtqOptions> opts,
-		IKWinClient kwinClient,
-		IWtqBus bus
-	)
+	public KWinHotkeyService(IOptionsMonitor<WtqOptions> opts, IKWinClient kwinClient, IWtqBus bus)
 	{
 		_kwinClient = Guard.Against.Null(kwinClient);
 		_opts = Guard.Against.Null(opts);
-		_dbus = Guard.Against.Null(dbus);
-		_dbusObj = Guard.Against.Null(dbusObj);
-		_bus = Guard.Against.Null(bus);
+		Guard.Against.Null(bus);
+
+		kwinClient.OnHotkeyPressed(arg => bus.Publish(new WtqHotkeyPressedEvent(arg)));
 
 		// Update registrations every time the settings file is reloaded.
 		opts.OnChange(
-			(opt, someString) =>
-				_ = Task.Run(async () => await RegisterAllAsync(CancellationToken.None))
+			(_, _) => _ = Task.Run(async () => await RegisterAllAsync(CancellationToken.None))
 		);
 
-		_bus.OnEvent<WtqSuspendHotkeysEvent>(async _ =>
+		bus.OnEvent<WtqSuspendHotkeysEvent>(async _ =>
 			await UnregisterAllAsync(CancellationToken.None)
 		);
-		_bus.OnEvent<WtqResumeHotkeysEvent>(async _ =>
+		bus.OnEvent<WtqResumeHotkeysEvent>(async _ =>
 			await RegisterAllAsync(CancellationToken.None)
 		);
+	}
+
+	public void Dispose()
+	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
+		_lock.Dispose();
+	}
+
+	/// <summary>
+	/// Register hotkeys on WTQ start.
+	/// </summary>
+	public override Task StartAsync(CancellationToken ct = default)
+	{
+		return RegisterAllAsync(ct);
+	}
+
+	/// <summary>
+	/// Cleanup shortcuts (unless hotkey reset has been disabled).
+	/// </summary>
+	public override Task StopAsync(CancellationToken ct = default)
+	{
+		return UnregisterAllAsync(ct);
 	}
 
 	public async Task RegisterAllAsync(CancellationToken cancellationToken)
@@ -89,59 +101,28 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		await RegisterAppHotkeysAsync(cancellationToken);
 	}
 
-	public async Task UnregisterAllAsync(CancellationToken cancellationToken)
+	public async Task UnregisterAllAsync(CancellationToken ct = default)
 	{
 		_log.LogInformation("Unregistering hotkeys");
 
 		// Fetch existing WTQ shortcuts from KWin.
-		var kwinShortcutNames = (await _kwinComponent.ShortcutNamesAsync())
+		var shortcutNames = (await _kwinClient.GetShortcutNamesAsync(ct))
 			.Where(n => n.StartsWith(WtqShortcutPrefix, StringComparison.OrdinalIgnoreCase))
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
+			.ToArray();
 
 		_log.LogInformation(
 			"Existing KWin shortcuts: {Shortcuts}",
-			string.Join(", ", kwinShortcutNames)
+			string.Join(", ", shortcutNames)
 		);
 
-		foreach (var kwinShortcutName in kwinShortcutNames)
+		foreach (var shortcutName in shortcutNames)
 		{
-			if (await _kGlobalAccel.UnregisterAsync("kwin", kwinShortcutName))
-			{
-				_log.LogDebug("Unregistered {Name}", kwinShortcutName);
-			}
-			else
-			{
-				_log.LogWarning("Unregistered {Name} failed, not sure why :(", kwinShortcutName);
-			}
+			_log.LogDebug("Unregistering {Name}", shortcutName);
+			await _kwinClient.UnregisterShortcutAsync(shortcutName, ct);
 		}
 
 		// Some GC-like flush.
-		await _kwinComponent.CleanUpAsync();
-	}
-
-	public override async Task StartAsync(CancellationToken ct = default)
-	{
-		var kwinService = await _dbus.GetKWinServiceAsync();
-		_kGlobalAccel = kwinService.CreateKGlobalAccel("/kglobalaccel");
-		_kwinComponent = kwinService.CreateComponent("/component/kwin");
-
-		_dbusObj.OnPressShortcut(
-			(arg) =>
-			{
-				_bus.Publish(new WtqHotkeyPressedEvent(arg));
-
-				return Task.CompletedTask;
-			}
-		);
-
-		// Register hotkeys on WTQ start.
-		await RegisterAllAsync(ct);
-	}
-
-	public override async Task StopAsync(CancellationToken ct = default)
-	{
-		// Cleanup shortcuts (unless hotkey reset has been disabled).
-		await UnregisterAllAsync(ct);
+		await _kwinClient.CleanUpAsync(ct);
 	}
 
 	private async Task RegisterGlobalHotkeysAsync(CancellationToken cancellationToken)
@@ -156,7 +137,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 
 			_log.LogInformation("Registering global hotkey '{Key}' with id '{Id}'", hk, id);
 
-			await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken);
+			await _kwinClient.RegisterShortcutAsync(id, name, hk.Sequence, cancellationToken);
 		}
 	}
 
@@ -181,7 +162,7 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 					app
 				);
 
-				await _kwinClient.RegisterHotkeyAsync(id, name, hk.Sequence, cancellationToken);
+				await _kwinClient.RegisterShortcutAsync(id, name, hk.Sequence, cancellationToken);
 			}
 		}
 	}
