@@ -88,11 +88,19 @@ public sealed class WtqAppRepo(
 	}
 
 	/// <inheritdoc/>
-	public WtqApp? GetByWindow(WtqWindow window)
+	public async Task<WtqApp?> GetByWindowAsync(WtqWindow window)
 	{
 		Guard.Against.Null(window);
 
-		return GetAll().FirstOrDefault(a => a.Window == window);
+		foreach (var app in GetAll())
+		{
+			if (await app.IsWindowAsync(window))
+			{
+				return app;
+			}
+		}
+
+		return null;
 	}
 
 	/// <inheritdoc/>

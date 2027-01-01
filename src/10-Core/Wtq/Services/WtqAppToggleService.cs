@@ -148,7 +148,7 @@ public class WtqAppToggleService(
 			await app.MoveWindowAsync(BehindScreenLocation);
 
 			// Pin window so it doesn't move until we touch it again.
-			await app.Window.SetPinnedAsync(
+			await app.SetPinnedAsync(
 				new Rectangle(
 					BehindScreenLocation.X,
 					BehindScreenLocation.Y,
@@ -172,7 +172,7 @@ public class WtqAppToggleService(
 		);
 
 		// Pin window so it doesn't move until we touch it again.
-		await app.Window.SetPinnedAsync(windowRectDst.Value);
+		await app.SetPinnedAsync(windowRectDst.Value);
 	}
 
 	/// <summary>

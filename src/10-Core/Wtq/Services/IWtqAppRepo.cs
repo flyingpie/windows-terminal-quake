@@ -18,7 +18,7 @@ public interface IWtqAppRepo
 	/// <summary>
 	/// Returns the app for the specified window (null if not present).
 	/// </summary>
-	WtqApp? GetByWindow(WtqWindow window);
+	Task<WtqApp?> GetByWindowAsync(WtqWindow window);
 
 	/// <summary>
 	/// Returns the app that is currently toggled onto the screen (if any).

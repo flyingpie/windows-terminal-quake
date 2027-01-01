@@ -56,6 +56,8 @@ public static class ServiceCollectionExtensions
 	{
 		Guard.Against.Null(services);
 
+		services.AddHybridCache();
+
 		return services
 			// Utils
 			.AddSingleton<IWtqTween, WtqTween>()

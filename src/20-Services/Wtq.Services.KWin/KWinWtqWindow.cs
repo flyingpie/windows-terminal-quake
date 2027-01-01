@@ -10,7 +10,7 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	private readonly IKWinClient _kwinClient = Guard.Against.Null(kwinClient);
 	private readonly KWinWindow _window = Guard.Against.Null(window);
 
-	private bool _isValid = true;
+	// private bool _isValid = true;
 
 	public override string Id => _window.InternalId ?? "<unknown>";
 
@@ -33,6 +33,22 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	/// - etc.
 	/// </summary>
 	// public override bool IsValid => _isValid;
+
+	// private long _next;
+	// private bool? _isValid;
+
+	// private bool NeedsUpdate()
+	// {
+	// 	var now = Stopwatch.GetTimestamp();
+	// 	var elapsed = Stopwatch.GetElapsedTime(now);
+	// 	if (elapsed.TotalMilliseconds > 200)
+	// 	{
+	// 		_next = now;
+	// 		return true;
+	// 	}
+	//
+	// 	return false;
+	// }
 
 	public override async Task<bool> IsValidAsync()
 	{
@@ -177,9 +193,9 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 
 	public override async Task UpdateAsync()
 	{
-		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
-
-		_isValid = !string.IsNullOrWhiteSpace(w?.InternalId);
+		// var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
+		//
+		// _isValid = !string.IsNullOrWhiteSpace(w?.InternalId);
 	}
 
 	/// <summary>
