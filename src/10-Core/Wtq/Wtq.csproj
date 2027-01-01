@@ -7,6 +7,7 @@
 	<ItemGroup>
 		<PackageReference Include="Ardalis.GuardClauses" />
 		<PackageReference Include="Elastic.CommonSchema.Serilog" />
+		<PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
 		<PackageReference Include="Microsoft.VisualStudio.Threading" />
 		<PackageReference Include="Namotion.Reflection" />

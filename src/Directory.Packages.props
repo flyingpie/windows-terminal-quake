@@ -8,6 +8,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageVersion Include="Ardalis.GuardClauses" Version="6.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="11.1.0" />
 		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
 		<PackageVersion Include="Microsoft.VisualStudio.Threading" Version="18.13.4" />
 		<PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.382" />
