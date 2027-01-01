@@ -18,14 +18,14 @@ public sealed class WtqAppRepo(
 	/// <summary>
 	/// Fed into newly created <see cref="WtqApp"/> objects.
 	/// </summary>
-	private readonly IWtqAppToggleService _toggleService = Guard.Against.Null(toggleService);
+	private readonly IWtqScreenInfoProvider _screenInfoProvider = Guard.Against.Null(
+		screenInfoProvider
+	);
 
 	/// <summary>
 	/// Fed into newly created <see cref="WtqApp"/> objects.
 	/// </summary>
-	private readonly IWtqScreenInfoProvider _screenInfoProvider = Guard.Against.Null(
-		screenInfoProvider
-	);
+	private readonly IWtqAppToggleService _toggleService = Guard.Against.Null(toggleService);
 
 	/// <summary>
 	/// Fed into newly created <see cref="WtqApp"/> objects.
@@ -40,7 +40,7 @@ public sealed class WtqAppRepo(
 	);
 
 	/// <inheritdoc/>
-	public IEnumerable<WtqApp> GetAll()
+	public async Task<IImmutableList<WtqApp>> GetAllAsync(CancellationToken ct = default)
 	{
 		// Remove app handles for dropped options.
 		foreach (var app in _apps)
@@ -53,58 +53,70 @@ public sealed class WtqAppRepo(
 
 			if (_apps.TryRemove(app.Key, out _))
 			{
-				_ = Task.Run(async () =>
-				{
-					_log.LogInformation("Dropped options {Options}, removing app handle", opt);
+				_ = Task.Run(
+					async () =>
+					{
+						_log.LogInformation("Dropped options {Options}, removing app handle", opt);
 
-					await app.Value.DisposeAsync();
-				});
+						await app.Value.DisposeAsync();
+					},
+					ct
+				);
 			}
 		}
 
-		// Upsert app handles for all available option entries.
-		WtqApp GetOrAdd(string appName)
-		{
-			_log.LogDebug("Creating app handle for '{AppName}'", appName);
-
-			return new WtqApp(
-				_toggleService,
-				_screenInfoProvider,
-				_windowResolver,
-				() => _opts.CurrentValue.GetAppOptionsByNameRequired(appName),
-				appName
-			);
-		}
-
-		return _opts.CurrentValue.Apps.Select(opt => _apps.GetOrAdd(opt.Name, GetOrAdd));
+		return [.. _opts.CurrentValue.Apps.Select(opt => _apps.GetOrAdd(opt.Name, GetOrAdd))];
 	}
 
 	/// <inheritdoc/>
-	public WtqApp? GetByName(string name)
+	public async Task<WtqApp?> GetByNameAsync(string name, CancellationToken ct = default)
 	{
 		Guard.Against.NullOrWhiteSpace(name);
 
-		return GetAll().FirstOrDefault(a => a.Name.EqualsOrdinalIgnoreCase(name));
+		return (await GetAllAsync(ct)).FirstOrDefault(a => a.Name.EqualsOrdinalIgnoreCase(name));
 	}
 
 	/// <inheritdoc/>
-	public WtqApp? GetByWindow(WtqWindow window)
+	public async Task<WtqApp?> GetByWindowAsync(WtqWindow window, CancellationToken ct = default)
 	{
 		Guard.Against.Null(window);
 
-		return GetAll().FirstOrDefault(a => a.Window == window);
+		foreach (var app in await GetAllAsync(ct))
+		{
+			if (await app.IsWindowAsync(window))
+			{
+				return app;
+			}
+		}
+
+		return null;
 	}
 
 	/// <inheritdoc/>
-	public IEnumerable<WtqApp> GetOpen()
+	public async Task<IImmutableList<WtqApp>> GetOpenAsync(CancellationToken ct = default)
 	{
-		return GetAll().Where(a => a.IsOpen);
+		var res = new List<WtqApp>();
+
+		foreach (var app in await GetAllAsync(ct))
+		{
+			if (await app.IsOpenAsync())
+			{
+				res.Add(app);
+			}
+		}
+
+		return res.ToImmutableList();
 	}
 
 	/// <inheritdoc/>
-	public WtqApp? GetPrimary()
+	[SuppressMessage(
+		"Performance",
+		"CA1826:Do not use Enumerable methods on indexable collections",
+		Justification = "MvdO: Clearest way, as the collection may be empty and we'd need to handle that."
+	)]
+	public async Task<WtqApp?> GetPrimaryAsync(CancellationToken ct = default)
 	{
-		return GetAll().FirstOrDefault();
+		return (await GetAllAsync(ct)).FirstOrDefault();
 	}
 
 	/// <summary>
@@ -112,17 +124,20 @@ public sealed class WtqAppRepo(
 	/// </summary>
 	public override async Task StartAsync(CancellationToken ct = default)
 	{
-		foreach (var app in GetAll())
+		foreach (var app in await GetAllAsync(ct))
 		{
 			// Attach apps that are configured to attach when WTQ starts.
-			if (app.Options.GetAttachMoment() == AttachMoment.OnWtqStart)
+			if (app.Options.GetAttachMoment() != AttachMoment.OnWtqStart)
 			{
-				_log.LogInformation(
-					"App '{App}' is configured to start on WTQ start, attaching now",
-					app
-				);
-				await app.AttachAsync();
+				continue;
 			}
+
+			_log.LogInformation(
+				"App '{App}' is configured to start on WTQ start, attaching now",
+				app
+			);
+
+			await app.AttachAsync();
 		}
 	}
 
@@ -131,13 +146,13 @@ public sealed class WtqAppRepo(
 	/// </summary>
 	public override async Task StopAsync(CancellationToken ct = default)
 	{
-		foreach (var app in GetAll())
+		foreach (var app in await GetAllAsync(ct))
 		{
 			try
 			{
 				// Disposing an app resets its position and settings like taskbar icon visibility.
 				// Should this fail for an app, log and move to the next, in the hopes that it's
-				// incidental and we can still reset the others.
+				// incidental, and we can still reset the others.
 				await app.DisposeAsync();
 			}
 			catch (Exception ex)
@@ -145,5 +160,21 @@ public sealed class WtqAppRepo(
 				_log.LogError(ex, "Error disposing app '{App}': {Message}", app, ex.Message);
 			}
 		}
+	}
+
+	/// <summary>
+	/// Upsert app handles for all available option entries.
+	/// </summary>
+	private WtqApp GetOrAdd(string appName)
+	{
+		_log.LogDebug("Creating app handle for '{AppName}'", appName);
+
+		return new WtqApp(
+			_toggleService,
+			_screenInfoProvider,
+			_windowResolver,
+			() => _opts.CurrentValue.GetAppOptionsByNameRequired(appName),
+			appName
+		);
 	}
 }
