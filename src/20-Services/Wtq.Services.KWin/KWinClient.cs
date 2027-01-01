@@ -149,7 +149,7 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 	{
 		return SendCommandAsync(
 			"SET_WINDOW_TASKBAR_ICON_VISIBLE",
-			new { internalId = window.InternalId, isVisible = JsUtils.ToJsBoolean(isVisible) },
+			new { internalId = window.InternalId, isVisible = ToJsBoolean(isVisible) },
 			ct
 		);
 	}
@@ -240,11 +240,7 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 	{
 		return SendCommandAsync(
 			"SET_WINDOW_ALWAYS_ON_TOP",
-			new
-			{
-				internalId = window.InternalId,
-				isAlwaysOnTop = JsUtils.ToJsBoolean(isAlwaysOnTop),
-			},
+			new { internalId = window.InternalId, isAlwaysOnTop = ToJsBoolean(isAlwaysOnTop) },
 			ct
 		);
 	}
@@ -289,6 +285,11 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 
 		_initLock.Dispose();
 	}
+
+	/// <summary>
+	/// TODO: Maybe use a custom converter to write booleans as "true" instead of "True" (without quotes).
+	/// </summary>
+	private static string ToJsBoolean(bool b) => b.ToString().ToLowerInvariant();
 
 	private async Task InitAsync(CancellationToken ct = default)
 	{

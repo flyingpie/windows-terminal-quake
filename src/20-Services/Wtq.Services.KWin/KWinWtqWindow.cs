@@ -3,6 +3,9 @@ using Wtq.Services.KWin.Dto;
 
 namespace Wtq.Services.KWin;
 
+/// <summary>
+/// KWin implementation of a WTQ window handle.
+/// </summary>
 public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindow
 {
 	private readonly ILogger _log = Log.For<KWinWindow>();
@@ -10,38 +13,25 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	private readonly IKWinClient _kwinClient = Guard.Against.Null(kwinClient);
 	private readonly KWinWindow _window = Guard.Against.Null(window);
 
+	private bool? _isValid;
+
+	/// <summary>
+	/// Uses KWin internal id to uniquely identify a window.
+	/// </summary>
 	public override string Id => _window.InternalId ?? "<unknown>";
 
-	#region Generic Stuff
-
+	/// <summary>
+	/// Name of the file that contains the owning process (may be null or empty).
+	/// </summary>
 	[CanBeMatchedOn]
 	public string? FileName => _window?.DesktopFileName;
 
-	#endregion
-
-	[CanBeMatchedOn]
-	public string? DesktopFileName => _window?.DesktopFileName;
-
-	public Rectangle? FrameGeometry => _window?.FrameGeometry?.ToRect();
-
 	/// <summary>
-	/// TODO: Add proper window activity checking.
-	/// - Does the window still exist?
-	/// - Is the window still valid/movable/whatever?
-	/// - etc.
+	/// Rectangle with the size- and position of the window frame.
 	/// </summary>
-	private bool? _isValid;
+	// public Rectangle? FrameGeometry => _window?.FrameGeometry?.ToRect();
 
-	public override async Task<bool> IsValidAsync()
-	{
-		if (_isValid == null)
-		{
-			await GetWindowRectAsync();
-		}
-
-		return _isValid.Value;
-	}
-
+	/// <inheritdoc/>
 	[CanBeMatchedOn]
 	public override string? Name => _window?.ResourceName;
 
@@ -51,6 +41,7 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	[CanBeMatchedOn]
 	public string? ResourceName => _window?.ResourceName;
 
+	/// <inheritdoc/>
 	[CanBeMatchedOn]
 	public override string? WindowTitle => _window?.Caption;
 
@@ -58,17 +49,6 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	public override async Task BringToForegroundAsync()
 	{
 		await _kwinClient.BringToForegroundAsync(_window, CancellationToken.None);
-	}
-
-	/// <inheritdoc/>
-	public override async Task<bool> HasFocusAsync()
-	{
-		// Fetch the foreground window.
-		var fg = await _kwinClient.GetForegroundWindowAsync(CancellationToken.None);
-
-		// See if its window ID matches our window ID.
-		return fg.InternalId?.Equals(_window.InternalId, StringComparison.OrdinalIgnoreCase)
-			?? false;
 	}
 
 	public override async Task<Rectangle> GetWindowRectAsync()
@@ -82,6 +62,17 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	}
 
 	/// <inheritdoc/>
+	public override async Task<bool> HasFocusAsync()
+	{
+		// Fetch the foreground window.
+		var fg = await _kwinClient.GetForegroundWindowAsync(CancellationToken.None);
+
+		// See if its window ID matches our window ID.
+		return fg.InternalId?.Equals(_window.InternalId, StringComparison.OrdinalIgnoreCase)
+			?? false;
+	}
+
+	/// <inheritdoc/>
 	public override Task<bool> IsOnCurrentVirtualDesktopAsync()
 	{
 		// TODO: Implement
@@ -89,7 +80,22 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 			"Method '{Method}' is not implemented",
 			nameof(IsOnCurrentVirtualDesktopAsync)
 		);
+
 		return Task.FromResult(true);
+	}
+
+	// TODO: Add proper window activity checking.
+	// - Does the window still exist?
+	// - Is the window still valid/movable/whatever?
+	// - etc.
+	public override async Task<bool> IsValidAsync()
+	{
+		if (_isValid == null)
+		{
+			await GetWindowRectAsync();
+		}
+
+		return _isValid.Value;
 	}
 
 	public override bool Matches(WtqAppOptions opts)
@@ -133,6 +139,11 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 		return Task.CompletedTask;
 	}
 
+	public override async Task SetAlwaysOnTopAsync(bool isAlwaysOnTop)
+	{
+		await _kwinClient.SetWindowAlwaysOnTopAsync(_window, isAlwaysOnTop, CancellationToken.None);
+	}
+
 	public override async Task SetLocationAsync(Point location)
 	{
 		await _kwinClient.MoveWindowAsync(_window, location, CancellationToken.None);
@@ -146,11 +157,6 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	public override async Task SetSizeAsync(Size size)
 	{
 		await _kwinClient.ResizeWindowAsync(_window, size, CancellationToken.None);
-	}
-
-	public override async Task SetAlwaysOnTopAsync(bool isAlwaysOnTop)
-	{
-		await _kwinClient.SetWindowAlwaysOnTopAsync(_window, isAlwaysOnTop, CancellationToken.None);
 	}
 
 	public override async Task SetTaskbarIconVisibleAsync(bool isVisible)

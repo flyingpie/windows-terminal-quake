@@ -8,7 +8,7 @@ namespace Wtq.Services.KWin;
 /// TODO: DBus-only shortcut registration (we did get listening to key press events working, actual registration proved more difficult).
 /// TODO: Fetch known WTQ shortcut names, instead of the fixed index-based names.
 /// </summary>
-internal sealed class KWinHotkeyService : WtqBackgroundService
+internal sealed class KWinHotkeyService : WtqBackgroundService, IDisposable
 {
 	/// <summary>
 	/// Hotkeys are registered as "shortcuts" in KWin, and they need at least an id, by which they're uniquely identified.<br/>
@@ -23,6 +23,8 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 	// Set in constructor.
 	private readonly IOptionsMonitor<WtqOptions> _opts;
 	private readonly IKWinClient _kwinClient;
+
+	private int _isDisposed;
 
 	/// <summary>
 	/// When registering a shortcut with the same id multiple times (in the KWin script),
@@ -53,6 +55,17 @@ internal sealed class KWinHotkeyService : WtqBackgroundService
 		bus.OnEvent<WtqResumeHotkeysEvent>(async _ =>
 			await RegisterAllAsync(CancellationToken.None)
 		);
+	}
+
+	public void Dispose()
+	{
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
+		_lock.Dispose();
 	}
 
 	/// <summary>
