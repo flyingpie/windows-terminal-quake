@@ -48,6 +48,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 	/// </summary>
 	private async Task OnAppToggledEventAsync(WtqAppToggledEvent ev)
 	{
+		// Used to measure duration.
 		var start = Stopwatch.GetTimestamp();
 
 		var app = await _appRepo.GetByNameAsync(ev.AppName);

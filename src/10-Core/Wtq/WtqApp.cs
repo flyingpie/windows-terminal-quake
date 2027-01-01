@@ -26,6 +26,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 	private readonly Dictionary<Rectangle, Rectangle> _prevPositions = [];
 	private Point? _lastLoc;
 	private int _isDisposed;
+	private WtqWindow? _window;
 
 	public WtqApp(
 		IWtqAppToggleService toggler,
@@ -108,11 +109,6 @@ public sealed class WtqApp : System.IAsyncDisposable
 	public WtqAppOptions Options => _optionsAccessor();
 
 	/// <summary>
-	/// The <see cref="WtqWindow"/> that is tracked by this app (if any).
-	/// </summary>
-	private WtqWindow? _window;
-
-	/// <summary>
 	/// Attempt to attach to an app, optionally starting a new process, depending on app settings.
 	/// </summary>
 	public async Task<bool> AttachAsync()
@@ -143,13 +139,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 		// We didn't have a window handle when we got into this method, but we have one now,
 		// so attach to the newly acquired handle.
 		_log.LogInformation("Got window for app {App}, attaching", this);
-
-		_log.LogInformation("Attaching to window handle '{Window}' for app '{App}'", window, this);
-
 		_window = window;
-
-		// Ask window to update its state.
-		// await UpdateAsync();
 
 		// Move the window off the screen ASAP (e.g. without animating).
 		await CloseAsync(ToggleModifiers.Instant);
@@ -331,8 +321,6 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 		// Move app onto screen.
 		await _toggler.ToggleOnAsync(this, mods);
-
-		// IsOpen = true;
 
 		await UpdateAsync();
 
