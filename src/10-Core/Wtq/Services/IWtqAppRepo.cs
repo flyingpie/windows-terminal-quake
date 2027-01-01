@@ -8,25 +8,25 @@ public interface IWtqAppRepo
 	/// <summary>
 	/// Returns all apps (as configured in the settings file).
 	/// </summary>
-	IEnumerable<WtqApp> GetAll();
+	Task<IImmutableList<WtqApp>> GetAllAsync(CancellationToken ct = default);
 
 	/// <summary>
 	/// Returns the app with the name, as specified in the app config (null if not present).
 	/// </summary>
-	WtqApp? GetByName(string name);
+	Task<WtqApp?> GetByNameAsync(string name, CancellationToken ct = default);
 
 	/// <summary>
 	/// Returns the app for the specified window (null if not present).
 	/// </summary>
-	Task<WtqApp?> GetByWindowAsync(WtqWindow window);
+	Task<WtqApp?> GetByWindowAsync(WtqWindow window, CancellationToken ct = default);
 
 	/// <summary>
 	/// Returns the app that is currently toggled onto the screen (if any).
 	/// </summary>
-	IAsyncEnumerable<WtqApp> GetOpenAsync();
+	Task<IImmutableList<WtqApp>> GetOpenAsync(CancellationToken ct = default);
 
 	/// <summary>
 	/// Returns the "primary" app, currently just the first one in the settings list (if any).
 	/// </summary>
-	WtqApp? GetPrimary();
+	Task<WtqApp?> GetPrimaryAsync(CancellationToken ct = default);
 }

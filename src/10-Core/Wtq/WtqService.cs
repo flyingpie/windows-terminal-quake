@@ -50,7 +50,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 	{
 		var start = Stopwatch.GetTimestamp();
 
-		var app = _appRepo.GetByName(ev.AppName);
+		var app = await _appRepo.GetByNameAsync(ev.AppName);
 
 		if (app == null)
 		{
@@ -66,7 +66,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		// "Switching apps"
 		// If previously toggled apps (that are not the to-be-toggled app) are still open, close them first.
 		var isSwitching = false;
-		await foreach (var open in _appRepo.GetOpenAsync())
+		foreach (var open in await _appRepo.GetOpenAsync())
 		{
 			if (open == app)
 			{
