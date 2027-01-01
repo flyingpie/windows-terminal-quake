@@ -5,6 +5,11 @@ public static class MathUtils
 	public static float Area(this Rectangle rect) => rect.Size.Width * rect.Size.Height;
 
 	/// <summary>
+	/// Returns rectangle.Width * rectangle.Height;
+	/// </summary>
+	public static float Area(this Rectangle rect) => rect.Size.Width * rect.Size.Height;
+
+	/// <summary>
 	/// Rounds up <paramref name="f"/>, and returns it as an integer.
 	/// </summary>
 	public static int CeilI(this float f) => (int)Math.Ceiling(f);

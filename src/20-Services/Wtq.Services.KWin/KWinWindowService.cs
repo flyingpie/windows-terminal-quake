@@ -55,12 +55,12 @@ public class KWinWindowService(IKWinClient kwinClient, IPlatformService platform
 			new("WindowTitle", w => w.WindowTitle),
 			new("ResourceClass", w => ((KWinWtqWindow)w).ResourceClass),
 			new("ResourceName", w => ((KWinWtqWindow)w).ResourceName),
-			// new(
-			// 	"Location",
-			// 	w => ((KWinWtqWindow)w).FrameGeometry?.Location.ToShortString(),
-			// 	width: 50
-			// ),
-			// new("Size", w => ((KWinWtqWindow)w).FrameGeometry?.Size.ToShortString(), width: 50),
+			new(
+				"Location",
+				w => ((KWinWtqWindow)w).FrameGeometry?.Location.ToShortString(),
+				width: 50
+			),
+			new("Size", w => ((KWinWtqWindow)w).FrameGeometry?.Size.ToShortString(), width: 50),
 			new("Id", w => w.Id, isVisible: false),
 		];
 
