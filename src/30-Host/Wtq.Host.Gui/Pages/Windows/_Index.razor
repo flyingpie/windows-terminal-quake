@@ -9,7 +9,7 @@
 
 	public ICollection<WtqWindow> Windows =>
 		_windows
-			.Where(w => string.IsNullOrWhiteSpace(_searchTerm) || w.MatchesString(_searchTerm))
+			.Where(w => string.IsNullOrWhiteSpace(_searchTerm) || w.Filter(_searchTerm))
 			.OrderBy(w => w.Name)
 			.ToList();
 

@@ -48,7 +48,10 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 	/// </summary>
 	private async Task OnAppToggledEventAsync(WtqAppToggledEvent ev)
 	{
-		var app = _appRepo.GetByName(ev.AppName);
+		// Used to measure duration.
+		var start = Stopwatch.GetTimestamp();
+
+		var app = await _appRepo.GetByNameAsync(ev.AppName);
 
 		if (app == null)
 		{
@@ -59,11 +62,18 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		// Wait for service-wide lock.
 		using var l = await _lock.WaitOneSecondAsync();
 
+		await app.UpdateAsync();
+
 		// "Switching apps"
 		// If previously toggled apps (that are not the to-be-toggled app) are still open, close them first.
 		var isSwitching = false;
-		foreach (var open in _appRepo.GetOpen().Where(o => o != app).ToList())
+		foreach (var open in await _appRepo.GetOpenAsync())
 		{
+			if (open == app)
+			{
+				continue;
+			}
+
 			// If either this app, or the active one, wants to be the _only_ active one, close the open one.
 			if (
 				app.Options.GetExclusive() != Exclusive.Always
@@ -94,27 +104,27 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			return;
 		}
 
+		// Fetch "open" state once.
+		var isOpen = await app.IsOpenAsync();
+
 		// Make sure the app is on the current virtual desktop
-		if (
-			app is { IsOpen: true, Window: not null }
-			&& !(await app.Window.IsOnCurrentVirtualDesktopAsync())
-		)
+		if (isOpen && !await app.IsOnCurrentVirtualDesktopAsync())
 		{
 			// Note that we're not returning from this scope, as we may still need to re-focus.
 			_log.LogInformation("Moving app '{App}' to current virtual desktop", app);
-			await app.Window.MoveToCurrentVirtualDesktopAsync();
+			await app.MoveToCurrentVirtualDesktopAsync();
 		}
 
 		// App is already open, but does not have focus. Re-focus now.
-		if (app is { IsOpen: true, Window: not null } && !(await app.Window.HasFocusAsync()))
+		if (isOpen && !await app.HasFocusAsync())
 		{
 			_log.LogInformation("Re-focusing app '{App}'", app);
-			await app.Window.BringToForegroundAsync();
+			await app.BringToForegroundAsync();
 			return;
 		}
 
 		// Toggling app OFF
-		if (app.IsOpen)
+		if (isOpen)
 		{
 			// Toggle OFF
 			_log.LogInformation("Closing previously open app '{App}'", app);
@@ -138,6 +148,8 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			// Open app.
 			await app.OpenAsync();
 		}
+
+		_log.LogInformation("Toggling done, took {Elapsed}", Stopwatch.GetElapsedTime(start));
 	}
 
 	/// <summary>
@@ -146,7 +158,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 	/// </summary>
 	private async Task PopFocusAsync()
 	{
-		_log.LogDebug("Bringing back focus to the previously active window");
+		_log.LogInformation("Bringing back focus to the previously active window");
 
 		while (true)
 		{
@@ -160,7 +172,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			_previouslyFocussedApps.Remove(prev);
 
 			// Skip windows that are managed by WTQ and currently toggled off.
-			if (prev.App is { IsOpen: false })
+			if (prev.App is not null && !await prev.App.IsOpenAsync())
 			{
 				_log.LogDebug(
 					"Skipping window '{Window}', as it is being handled by WTQ, and is toggled OFF",
@@ -192,9 +204,10 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 
 		// Look for apps that are attached to the windows that got- and lost focus, respectively.
 		var appGotFocus =
-			ev.GotFocusWindow != null ? _appRepo.GetByWindow(ev.GotFocusWindow) : null;
+			ev.GotFocusWindow != null ? await _appRepo.GetByWindowAsync(ev.GotFocusWindow) : null;
+
 		var appLostFocus =
-			ev.LostFocusWindow != null ? _appRepo.GetByWindow(ev.LostFocusWindow) : null;
+			ev.LostFocusWindow != null ? await _appRepo.GetByWindowAsync(ev.LostFocusWindow) : null;
 
 		// Store the app that lost focus in our stack.
 		if (ev.LostFocusWindow != null)
