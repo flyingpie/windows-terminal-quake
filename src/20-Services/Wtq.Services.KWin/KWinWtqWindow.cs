@@ -10,8 +10,6 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	private readonly IKWinClient _kwinClient = Guard.Against.Null(kwinClient);
 	private readonly KWinWindow _window = Guard.Against.Null(window);
 
-	// private bool _isValid = true;
-
 	public override string Id => _window.InternalId ?? "<unknown>";
 
 	#region Generic Stuff
@@ -32,29 +30,16 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	/// - Is the window still valid/movable/whatever?
 	/// - etc.
 	/// </summary>
-	// public override bool IsValid => _isValid;
-
-	// private long _next;
-	// private bool? _isValid;
-
-	// private bool NeedsUpdate()
-	// {
-	// 	var now = Stopwatch.GetTimestamp();
-	// 	var elapsed = Stopwatch.GetElapsedTime(now);
-	// 	if (elapsed.TotalMilliseconds > 200)
-	// 	{
-	// 		_next = now;
-	// 		return true;
-	// 	}
-	//
-	// 	return false;
-	// }
+	private bool? _isValid;
 
 	public override async Task<bool> IsValidAsync()
 	{
-		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
+		if (_isValid == null)
+		{
+			await GetWindowRectAsync();
+		}
 
-		return !string.IsNullOrWhiteSpace(w?.InternalId);
+		return _isValid.Value;
 	}
 
 	[CanBeMatchedOn]
@@ -89,6 +74,8 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	public override async Task<Rectangle> GetWindowRectAsync()
 	{
 		var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
+
+		_isValid = !string.IsNullOrWhiteSpace(w?.InternalId);
 
 		// TODO: Handle null.
 		return w.FrameGeometry?.ToRect() ?? Rectangle.Empty;
@@ -191,12 +178,7 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 		await _kwinClient.UnpinWindowAsync(_window, CancellationToken.None);
 	}
 
-	public override async Task UpdateAsync()
-	{
-		// var w = await _kwinClient.GetWindowAsync(_window, CancellationToken.None);
-		//
-		// _isValid = !string.IsNullOrWhiteSpace(w?.InternalId);
-	}
+	public override Task UpdateAsync() => Task.CompletedTask;
 
 	/// <summary>
 	/// The filename is primarily used to start an app.<br/>

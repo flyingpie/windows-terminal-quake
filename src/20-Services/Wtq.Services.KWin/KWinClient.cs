@@ -85,7 +85,6 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 		await InitAsync(ct);
 
 		var supportInfStr = await _dbus.KWin.SupportInformationAsync();
-
 		return KWinSupportInformation.Parse(supportInfStr);
 	}
 
@@ -102,14 +101,14 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 		return new DisposableHandle(() => _onHotkeyPressedHandlers.TryRemove(id, out _));
 	}
 
-	public Task RegisterShortcutAsync(
+	public async Task RegisterShortcutAsync(
 		string name,
 		string description,
 		KeySequence sequence,
 		CancellationToken ct = default
 	)
 	{
-		return SendCommandAsync(
+		await SendCommandAsync(
 			"REGISTER_HOT_KEY",
 			new
 			{
@@ -184,9 +183,9 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 
 	public async Task<ICollection<KWinWindow>> GetWindowListAsync(CancellationToken ct = default)
 	{
-		var w = await SendCommandAsync<KWinGetWindowListResponse>("GET_WINDOW_LIST", null, ct);
-
-		return w.Windows;
+		return (
+			await SendCommandAsync<KWinGetWindowListResponse>("GET_WINDOW_LIST", null, ct)
+		).Windows;
 	}
 
 	public Task MoveWindowAsync(KWinWindow window, Point location, CancellationToken ct = default)
@@ -345,32 +344,6 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 	}
 
 	/// <summary>
-	/// Version of SendCommandAsync with no return value.
-	/// </summary>
-	private async Task SendCommandAsync(
-		string commandType,
-		object? parameters,
-		CancellationToken ct = default
-	) => await SendCommandAsync<object>(commandType, parameters, ct);
-
-	/// <summary>
-	/// Sends a command to the WTQ KWin script and returns its response.
-	/// </summary>
-	private async Task<TResult> SendCommandAsync<TResult>(
-		string commandType,
-		object? parameters,
-		CancellationToken ct = default
-	)
-	{
-		await InitAsync(ct);
-
-		return await _wtqDBusObj.SendCommandAsync<TResult>(
-			new CommandInfo(commandType) { Params = parameters },
-			ct
-		);
-	}
-
-	/// <summary>
 	/// Sends the wtq.kwin.js script to KWin and starts it, which we use
 	/// to send commands to KWin for which no DBus endpoints exist.
 	/// </summary>
@@ -409,5 +382,31 @@ internal sealed class KWinClient : System.IAsyncDisposable, IKWinClient
 
 		// Tell KWin to load the script.
 		await _dbus.Scripting.StartAsync();
+	}
+
+	/// <summary>
+	/// Version of SendCommandAsync with no return value.
+	/// </summary>
+	private async Task SendCommandAsync(
+		string commandType,
+		object? parameters,
+		CancellationToken ct = default
+	) => await SendCommandAsync<object>(commandType, parameters, ct);
+
+	/// <summary>
+	/// Sends a command to the WTQ KWin script and returns its response.
+	/// </summary>
+	private async Task<TResult> SendCommandAsync<TResult>(
+		string commandType,
+		object? parameters,
+		CancellationToken ct = default
+	)
+	{
+		await InitAsync(ct);
+
+		return await _wtqDBusObj.SendCommandAsync<TResult>(
+			new CommandInfo(commandType) { Params = parameters },
+			ct
+		);
 	}
 }

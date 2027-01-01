@@ -5,14 +5,14 @@ namespace Wtq;
 /// <summary>
 /// Represents a single application window, provides information about it such as position and size, and allows operations such as moving and setting opacity.
 /// </summary>
-public abstract class WtqWindow : IEquatable<WtqWindow>, IEqualityComparer<WtqWindow>
+public abstract partial class WtqWindow : IEquatable<WtqWindow>, IEqualityComparer<WtqWindow>
 {
-	private readonly List<PropertyInfo> _canBeMatchedOnProps;
+	private readonly List<PropertyInfo> _canBeFilteredOnProps;
 
 	protected WtqWindow()
 	{
-		// Build a list of properties that can be matched on, so we don't have to do this when actually matching.
-		_canBeMatchedOnProps = GetType()
+		// Build a list of properties that can be filtered on, so we don't have to do this when actually matching.
+		_canBeFilteredOnProps = GetType()
 			.GetProperties()
 			.Where(p => p.GetCustomAttribute<CanBeMatchedOnAttribute>() != null)
 			.ToList();
@@ -23,13 +23,6 @@ public abstract class WtqWindow : IEquatable<WtqWindow>, IEqualityComparer<WtqWi
 	/// </summary>
 	[CanBeMatchedOn]
 	public abstract string Id { get; }
-
-	/// <summary>
-	/// Whether the window handle is still pointing to an existing window.
-	/// </summary>
-	// public abstract bool IsValid { get; }
-
-	public abstract Task<bool> IsValidAsync();
 
 	/// <summary>
 	/// A descriptive name of the window, often (close to) the process name.
@@ -46,26 +39,9 @@ public abstract class WtqWindow : IEquatable<WtqWindow>, IEqualityComparer<WtqWi
 	public abstract Task BringToForegroundAsync();
 
 	/// <summary>
-	/// Returns whether this window currently has focus (i.e., receives input).
-	/// </summary>
-	public abstract Task<bool> HasFocusAsync();
-
-	/// <summary>
-	/// Returns whether the app is visible on the currently active virtual desktop.
-	/// </summary>
-	public abstract Task<bool> IsOnCurrentVirtualDesktopAsync();
-
-	/// <summary>
-	/// The rectangle of the window itself, includes both position and size.
-	/// </summary>
-	public abstract Task<Rectangle> GetWindowRectAsync();
-
-	public abstract bool Matches(WtqAppOptions opts);
-
-	/// <summary>
 	/// Used for filtering windows for troubleshooting purposes, such as through the "Windows" page in the GUI.
 	/// </summary>
-	public virtual bool MatchesString(string searchTerm)
+	public virtual bool Filter(string searchTerm)
 	{
 		// If no search term was specified, match anything.
 		if (string.IsNullOrWhiteSpace(searchTerm))
@@ -73,7 +49,7 @@ public abstract class WtqWindow : IEquatable<WtqWindow>, IEqualityComparer<WtqWi
 			return true;
 		}
 
-		foreach (var prop in _canBeMatchedOnProps)
+		foreach (var prop in _canBeFilteredOnProps)
 		{
 			// Fetch the property value from the current window.
 			var val = prop.GetValue(this)?.ToString();
@@ -95,118 +71,81 @@ public abstract class WtqWindow : IEquatable<WtqWindow>, IEqualityComparer<WtqWi
 	}
 
 	/// <summary>
+	/// The rectangle of the window itself, includes both position and size.
+	/// </summary>
+	public abstract Task<Rectangle> GetWindowRectAsync();
+
+	/// <summary>
+	/// Returns whether this window currently has focus (i.e., receives input).
+	/// </summary>
+	public abstract Task<bool> HasFocusAsync();
+
+	/// <summary>
+	/// Returns whether the app is visible on the currently active virtual desktop.
+	/// </summary>
+	public abstract Task<bool> IsOnCurrentVirtualDesktopAsync();
+
+	/// <summary>
+	/// Whether the window handle is still pointing to an existing window.
+	/// </summary>
+	public abstract Task<bool> IsValidAsync();
+
+	/// <summary>
+	/// Returns whether this window matches the app as configured with the specified options.
+	/// </summary>
+	public abstract bool Matches(WtqAppOptions opts);
+
+	/// <summary>
 	/// When an app is visible, but it's on a different virtual desktop, this method can be used to bring it over to the current one.
 	/// </summary>
 	public abstract Task MoveToCurrentVirtualDesktopAsync();
 
-	public abstract Task SetLocationAsync(Point location);
-
-	public abstract Task SetPinnedAsync(Rectangle rect);
-
-	// TODO: Warn or disallow sizes below a certain threshold? Seems to happen occasionally.
-	public abstract Task SetSizeAsync(Size size);
-
+	/// <summary>
+	/// Keeps the window above other windows, even if it doesn't have focus.
+	/// </summary>
 	public abstract Task SetAlwaysOnTopAsync(bool isAlwaysOnTop);
 
+	/// <summary>
+	/// Moves the window.
+	/// </summary>
+	public abstract Task SetLocationAsync(Point location);
+
+	/// <summary>
+	/// Prevents the window from being moved by something other than WTQ (like the user, or the compositor).<br/>
+	/// This is only supported on KWin, and was added to prevent the compositor from pushing windows back onto the screen,
+	/// after WTQ moved them off (which is otherwise a weird thing to do).
+	/// </summary>
+	public abstract Task SetPinnedAsync(Rectangle rect);
+
+	/// <summary>
+	/// Resizes the window.
+	/// </summary>
+	public abstract Task SetSizeAsync(Size size);
+
+	/// <summary>
+	/// Toggles the icon of the window on the taskbar. Used to hide the icon from the taskbar when the window is toggled off (configurable).
+	/// </summary>
 	public abstract Task SetTaskbarIconVisibleAsync(bool isVisible);
 
+	/// <summary>
+	/// Makes a window see-through. Applies to the entire window, including the taskbar. May not always work, depends on factors such as UI toolkit.
+	/// </summary>
 	public abstract Task SetTransparencyAsync(int transparency);
 
+	/// <summary>
+	/// Sets the window title. May not always work, depends on factors such as UI toolkit.
+	/// </summary>
 	public abstract Task SetWindowTitleAsync(string title);
 
+	/// <summary>
+	/// Allows the window to be moved again, after calling pin.
+	/// </summary>
 	public abstract Task UnpinAsync();
 
+	/// <summary>
+	/// Update any state the WTQ window may keep.
+	/// </summary>
 	public abstract Task UpdateAsync();
 
-	public override string ToString() => $"[{Id}] {Name}";
-
-	#region Equality
-
-	public static bool operator ==(WtqWindow? left, WtqWindow? right)
-	{
-		if (ReferenceEquals(left, right))
-		{
-			return true;
-		}
-
-		if (ReferenceEquals(null, left))
-		{
-			return false;
-		}
-
-		if (ReferenceEquals(null, right))
-		{
-			return false;
-		}
-
-		return left.Equals(right);
-	}
-
-	public static bool operator !=(WtqWindow? left, WtqWindow? right) => !(left == right);
-
-	public override bool Equals(object? obj)
-	{
-		if (ReferenceEquals(null, obj))
-		{
-			return false;
-		}
-
-		if (ReferenceEquals(this, obj))
-		{
-			return true;
-		}
-
-		return obj.GetType() == GetType() && Equals((WtqWindow)obj);
-	}
-
-	public bool Equals(WtqWindow? other)
-	{
-		if (ReferenceEquals(null, other))
-		{
-			return false;
-		}
-
-		if (ReferenceEquals(this, other))
-		{
-			return true;
-		}
-
-		return Id.Equals(other.Id, StringComparison.Ordinal);
-	}
-
-	public bool Equals(WtqWindow? x, WtqWindow? y)
-	{
-		if (ReferenceEquals(x, y))
-		{
-			return true;
-		}
-
-		if (x is null)
-		{
-			return false;
-		}
-
-		if (y is null)
-		{
-			return false;
-		}
-
-		if (x.GetType() != y.GetType())
-		{
-			return false;
-		}
-
-		return x.Id.Equals(y.Id, StringComparison.Ordinal);
-	}
-
-	public int GetHashCode(WtqWindow obj)
-	{
-		Guard.Against.Null(obj);
-
-		return obj.Id.GetHashCode(StringComparison.Ordinal);
-	}
-
-	public override int GetHashCode() => Id.GetHashCode(StringComparison.Ordinal);
-
-	#endregion
+	public override string ToString() => Name ?? "<no name>";
 }

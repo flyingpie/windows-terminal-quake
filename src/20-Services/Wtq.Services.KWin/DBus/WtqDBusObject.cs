@@ -166,9 +166,16 @@ internal sealed class WtqDBusObject : System.IAsyncDisposable, IWtqDBusObject
 	/// <inheritdoc/>
 	public Task SendResponseAsync(string respInfoStr)
 	{
-		var respInfo = JsonSerializer.Deserialize<ResponseInfo>(respInfoStr);
+		var respInfo = JsonSerializer.Deserialize<ResponseInfo>(respInfoStr) ?? new();
 
-		_log.LogTrace("Got response {Response}", respInfo);
+		_log.LogTrace(
+			"{MethodName}({ResponderId}, {CommandType}, {Params}, {Exception})",
+			nameof(SendResponseAsync),
+			respInfo.ResponderId,
+			respInfo.CommandType,
+			respInfo.Params,
+			respInfo.ExceptionMessage
+		);
 
 		if (
 			respInfo.CommandType?.Equals(CommandInfo.NoOp.Type, StringComparison.OrdinalIgnoreCase)
@@ -198,7 +205,7 @@ internal sealed class WtqDBusObject : System.IAsyncDisposable, IWtqDBusObject
 		string keyCodeStr
 	)
 	{
-		_log.LogInformation(
+		_log.LogTrace(
 			"{MethodName}({Name}, {Modifier}, {KeyChar}, {KeyCode})",
 			nameof(OnPressShortcutAsync),
 			name,

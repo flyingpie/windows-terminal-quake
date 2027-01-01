@@ -48,6 +48,8 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 	/// </summary>
 	private async Task OnAppToggledEventAsync(WtqAppToggledEvent ev)
 	{
+		var start = Stopwatch.GetTimestamp();
+
 		var app = _appRepo.GetByName(ev.AppName);
 
 		if (app == null)
@@ -145,6 +147,8 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			// Open app.
 			await app.OpenAsync();
 		}
+
+		_log.LogInformation("Toggling done, took {Elapsed}", Stopwatch.GetElapsedTime(start));
 	}
 
 	/// <summary>
@@ -200,6 +204,7 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 		// Look for apps that are attached to the windows that got- and lost focus, respectively.
 		var appGotFocus =
 			ev.GotFocusWindow != null ? await _appRepo.GetByWindowAsync(ev.GotFocusWindow) : null;
+
 		var appLostFocus =
 			ev.LostFocusWindow != null ? await _appRepo.GetByWindowAsync(ev.LostFocusWindow) : null;
 

@@ -82,7 +82,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 
 			if (overlap > 50f)
 			{
-				_log.LogInformation(
+				_log.LogDebug(
 					"App is on screen {Screen}, with an overlap of {Overlap} ({Area})",
 					scr,
 					overlap,
