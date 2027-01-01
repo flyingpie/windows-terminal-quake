@@ -2,22 +2,13 @@ using Wtq.Services.KWin.Dto;
 
 namespace Wtq.Services.KWin;
 
-public sealed class KWinResponseWaiter : IDisposable
+public sealed class KWinResponseWaiter(Guid id, Action onDone) : IDisposable
 {
-	private readonly Action _onDone;
+	private readonly Action _onDone = Guard.Against.Null(onDone);
 	private readonly TaskCompletionSource<ResponseInfo> _tcs = new();
 	private int _isDisposed;
 
-	public KWinResponseWaiter(Guid id, Action onDone)
-	{
-		ArgumentNullException.ThrowIfNull(onDone);
-
-		_onDone = onDone;
-
-		Id = id;
-	}
-
-	public Guid Id { get; set; }
+	public Guid Id { get; } = Guard.Against.NullOrEmpty(id);
 
 	public Task<ResponseInfo> Task => _tcs.Task;
 
@@ -34,11 +25,15 @@ public sealed class KWinResponseWaiter : IDisposable
 
 	public void TrySetException(Exception ex)
 	{
+		Guard.Against.Null(ex);
+
 		_tcs.TrySetException(ex);
 	}
 
 	public void TrySetResult(ResponseInfo respInfo)
 	{
+		Guard.Against.Null(respInfo);
+
 		_tcs.TrySetResult(respInfo);
 	}
 }
