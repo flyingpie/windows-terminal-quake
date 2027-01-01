@@ -12,10 +12,16 @@ public class WtqWindowProperty(
 {
 	private readonly ILogger _log = Log.For<WtqWindowProperty>();
 
-	private Func<WtqWindow, object?> _accessor = Guard.Against.Null(accessor);
+	private readonly Func<WtqWindow, object?> _accessor = Guard.Against.Null(accessor);
 
+	/// <summary>
+	/// Name of the property to show in e.g. the GUI.
+	/// </summary>
 	public string Name { get; } = Guard.Against.NullOrWhiteSpace(name);
 
+	/// <summary>
+	/// Delegate that pulls the value of the property from the WTQ window.
+	/// </summary>
 	public Func<WtqWindow, object?> Accessor =>
 		w =>
 		{
