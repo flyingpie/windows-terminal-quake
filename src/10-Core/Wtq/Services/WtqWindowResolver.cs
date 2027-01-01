@@ -8,7 +8,7 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 	private readonly IWtqWindowService _windowService = Guard.Against.Null(procService);
 
 	/// <inheritdoc/>
-	public async Task<WtqWindow?> GetWindowHandleAsync(WtqAppOptions opts, bool allowStartNew)
+	public async Task<WtqWindow?> GetWindowHandleAsync(WtqAppOptions opts)
 	{
 		Guard.Against.Null(opts);
 
@@ -20,12 +20,12 @@ public sealed class WtqWindowResolver(IWtqWindowService procService) : IWtqWindo
 				return await ManualAsync(opts);
 
 			case AttachMode.Find:
-				return await FindOrStartAsync(opts, false);
+				return await FindOrStartAsync(opts, allowStartNew: false);
 
 			default:
 			case AttachMode.FindOrStart:
 			case AttachMode.None:
-				return await FindOrStartAsync(opts, allowStartNew);
+				return await FindOrStartAsync(opts, allowStartNew: true);
 		}
 	}
 
