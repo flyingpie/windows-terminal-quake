@@ -24,7 +24,7 @@ public class WtqEventHookHandler : WtqBackgroundService
 			if (ev is WtqAppEvent appEvent)
 			{
 				// See if we can find the app this event is about.
-				var app = _appRepo.GetByName(appEvent.AppName);
+				var app = await _appRepo.GetByNameAsync(appEvent.AppName);
 
 				// The app can sometimes be null, if we're in the process of reloading configuration.
 				if (app != null)
