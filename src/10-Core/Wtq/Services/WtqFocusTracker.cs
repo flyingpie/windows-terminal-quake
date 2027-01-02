@@ -4,25 +4,37 @@ namespace Wtq.Services;
 /// Runs in the background, keeping track of what window has focus.<br/>
 /// Fires <see cref="WtqWindowFocusChangedEvent"/> events when focus changes from window to the next.
 /// </summary>
-public sealed class WtqFocusTracker : WtqBackgroundService, IDisposable
+public sealed class WtqFocusTracker(IWtqBus bus, IWtqWindowService windowService)
+	: WtqBackgroundService,
+		IDisposable
 {
 	private readonly ILogger _log = Log.For<WtqFocusTracker>();
 	private readonly CancellationTokenSource _cts = new();
 	private readonly TaskCompletionSource _endOfLoop = new(
 		TaskCreationOptions.RunContinuationsAsynchronously
 	);
-	private readonly IWtqBus _bus;
-	private readonly IWtqWindowService _windowService;
+	private readonly IWtqBus _bus = Guard.Against.Null(bus);
+	private readonly IWtqWindowService _windowService = Guard.Against.Null(windowService);
 	private WtqWindow? _prev;
 
 	private int _isDisposed;
 
-	public WtqFocusTracker(IWtqBus bus, IWtqWindowService windowService)
+	public void Dispose()
 	{
-		_bus = Guard.Against.Null(bus);
-		_windowService = Guard.Against.Null(windowService);
+		// Dispose only once.
+		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
+		{
+			return;
+		}
+
+		_cts.Dispose();
 	}
 
+	[SuppressMessage(
+		"Reliability",
+		"CA2016:Forward the 'CancellationToken' parameter to methods",
+		Justification = "MvdO: The loops needs to continue, independent of the StartAsync's cancellation token."
+	)]
 	public override Task StartAsync(CancellationToken ct = default)
 	{
 		_ = Task.Run(async () =>
@@ -56,17 +68,6 @@ public sealed class WtqFocusTracker : WtqBackgroundService, IDisposable
 
 		// Wait for loop to end.
 		await _endOfLoop.Task;
-	}
-
-	public void Dispose()
-	{
-		// Dispose only once.
-		if (Interlocked.CompareExchange(ref _isDisposed, 1, 0) != 0)
-		{
-			return;
-		}
-
-		_cts.Dispose();
 	}
 
 	private static bool IsWtqGui(WtqWindow? w) =>

@@ -21,6 +21,17 @@ public static class Json
 		},
 	};
 
+	public static IEnumerable<object> ToList(IEnumerable asEnum)
+	{
+		var v1 = asEnum.GetEnumerator();
+		using var v1a = v1 as IDisposable;
+
+		while (v1.MoveNext())
+		{
+			yield return v1.Current;
+		}
+	}
+
 	public static string Serialize(object obj)
 	{
 		return JsonSerializer.Serialize(obj, _options);
@@ -87,17 +98,6 @@ public static class Json
 
 				return true;
 			};
-		}
-	}
-
-	public static IEnumerable<object> ToList(IEnumerable asEnum)
-	{
-		var v1 = asEnum.GetEnumerator();
-		using var v1a = v1 as IDisposable;
-
-		while (v1.MoveNext())
-		{
-			yield return v1.Current;
 		}
 	}
 }

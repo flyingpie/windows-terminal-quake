@@ -3,7 +3,7 @@ namespace Wtq.Utils;
 public static class MathUtils
 {
 	/// <summary>
-	/// Returns rectangle.Width * rectangle.Height;
+	/// Returns rectangle.Width * rectangle.Height.
 	/// </summary>
 	public static float Area(this Rectangle rect) => rect.Size.Width * rect.Size.Height;
 

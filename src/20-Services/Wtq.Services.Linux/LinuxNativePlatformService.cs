@@ -3,14 +3,11 @@ using System.Linq;
 
 namespace Wtq.Services.Linux;
 
-public class LinuxNativePlatformService : PlatformServiceBase
+public class LinuxNativePlatformService(
+	string? pathToAppDir = null,
+	string? pathToUserHomeDir = null
+) : PlatformServiceBase(pathToAppDir: pathToAppDir, pathToUserHomeDir: pathToUserHomeDir)
 {
-	public LinuxNativePlatformService(string? pathToAppDir = null, string? pathToUserHomeDir = null)
-		: base(pathToAppDir: pathToAppDir, pathToUserHomeDir: pathToUserHomeDir) { }
-
-	/// <inheritdoc/>
-	public override string PlatformName => "Linux";
-
 	/// <summary>
 	/// On Linux, default to a Unix socket.
 	/// </summary>
@@ -57,21 +54,22 @@ public class LinuxNativePlatformService : PlatformServiceBase
 	{
 		get
 		{
-			var res = new List<string?>();
-
-			// Environment variable
-			res.Add(WtqEnv.WtqConfigFile);
+			var res = new List<string?>
+			{
+				// Environment variable
+				WtqEnv.WtqConfigFile,
+			};
 
 			foreach (
 				var path in new[]
 				{
-					// Next to the app executable
+					// Next to the app executable,
 					PathToAppDir,
-					// XDG home, defaults to user home (subfolder)
+					// XDG home, defaults to user home (subfolder),
 					Path.Combine(XDG_CONFIG_HOME, "wtq"),
-					// XDG home, defaults to user home (bare)
+					// XDG home, defaults to user home (bare),
 					XDG_CONFIG_HOME,
-					// Explicitly user home
+					// Explicitly user home,
 					PathToUserHomeDir,
 				}
 			)
@@ -92,10 +90,36 @@ public class LinuxNativePlatformService : PlatformServiceBase
 		}
 	}
 
+	/// <inheritdoc/>
+	public override string PlatformName => "Linux";
+
 	public override string PreferredPathWtqConfig =>
 		EnvUtils.GetEnvVarOrDefault(
 			WtqEnv.Names.Config,
 			Path.Combine(XDG_CONFIG_HOME, "wtq.jsonc")
+		);
+
+	protected string XDG_CONFIG_HOME =>
+		EnvUtils.GetEnvVarOrDefault("XDG_CONFIG_HOME", Path.Combine(PathToUserHomeDir, ".config"));
+
+	protected string XDG_RUNTIME_DIR =>
+		EnvUtils.GetEnvVarOrDefault("XDG_RUNTIME_DIR", XDG_STATE_HOME);
+
+	/// <summary>
+	/// $XDG_STATE_HOME defines the base directory relative to which user-specific state files should be stored.
+	/// If $XDG_STATE_HOME is either not set or empty, a default equal to $HOME/.local/state should be used.
+	///
+	/// The $XDG_STATE_HOME contains state data that should persist between (application) restarts, but that is
+	/// not important or portable enough to the user that it should be stored in $XDG_DATA_HOME.
+	///
+	/// It may contain:
+	/// - actions history (logs, history, recently used files, …)
+	/// - current state of the application that can be reused on a restart (view, layout, open files, undo history, …).
+	/// </summary>
+	protected string XDG_STATE_HOME =>
+		EnvUtils.GetEnvVarOrDefault(
+			"XDG_STATE_HOME",
+			Path.Combine(PathToUserHomeDir, ".local", "state")
 		);
 
 	/// <summary>
@@ -127,27 +151,4 @@ public class LinuxNativePlatformService : PlatformServiceBase
 	{
 		OpenFileOrDirectory(url.ToString());
 	}
-
-	protected string XDG_CONFIG_HOME =>
-		EnvUtils.GetEnvVarOrDefault("XDG_CONFIG_HOME", Path.Combine(PathToUserHomeDir, ".config"));
-
-	protected string XDG_RUNTIME_DIR =>
-		EnvUtils.GetEnvVarOrDefault("XDG_RUNTIME_DIR", XDG_STATE_HOME);
-
-	/// <summary>
-	/// $XDG_STATE_HOME defines the base directory relative to which user-specific state files should be stored.
-	/// If $XDG_STATE_HOME is either not set or empty, a default equal to $HOME/.local/state should be used.
-	///
-	/// The $XDG_STATE_HOME contains state data that should persist between (application) restarts, but that is
-	/// not important or portable enough to the user that it should be stored in $XDG_DATA_HOME.
-	///
-	/// It may contain:
-	/// - actions history (logs, history, recently used files, …)
-	/// - current state of the application that can be reused on a restart (view, layout, open files, undo history, …).
-	/// </summary>
-	protected string XDG_STATE_HOME =>
-		EnvUtils.GetEnvVarOrDefault(
-			"XDG_STATE_HOME",
-			Path.Combine(PathToUserHomeDir, ".local", "state")
-		);
 }

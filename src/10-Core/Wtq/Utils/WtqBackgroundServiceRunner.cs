@@ -7,7 +7,7 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 
 	private readonly IEnumerable<WtqBackgroundService> _services = Guard.Against.Null(services);
 
-	public async Task StartAsync(CancellationToken ct = default)
+	public async Task StartAsync(CancellationToken ct)
 	{
 		// Initialize
 		await RunAsync("Init", (s, ct) => s.InitAsync(ct), ct);
@@ -16,7 +16,7 @@ public sealed class WtqBackgroundServiceRunner(IEnumerable<WtqBackgroundService>
 		await RunAsync("Start", (s, ct) => s.StartAsync(ct), ct);
 	}
 
-	public async Task StopAsync(CancellationToken ct = default)
+	public async Task StopAsync(CancellationToken ct)
 	{
 		await RunAsync("Stop", (s, ct) => s.StopAsync(ct), ct);
 	}
