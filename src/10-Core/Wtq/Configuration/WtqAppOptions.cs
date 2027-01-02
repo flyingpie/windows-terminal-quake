@@ -214,6 +214,8 @@ public sealed class WtqAppOptions : WtqSharedOptions
 		}
 	}
 
+	public override string ToString() => Name;
+
 	protected override IEnumerable<ValidationResult> OnValidate(ValidationContext validationContext)
 	{
 		// App name.
@@ -241,6 +243,4 @@ public sealed class WtqAppOptions : WtqSharedOptions
 			yield return new("Specify at least 1 hotkey.", [nameof(Hotkeys)]);
 		}
 	}
-
-	public override string ToString() => Name;
 }

@@ -139,6 +139,11 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 		return Task.CompletedTask;
 	}
 
+	public override async Task PinAsync(Rectangle rect)
+	{
+		await _kwinClient.PinWindowAsync(_window, rect, CancellationToken.None);
+	}
+
 	public override async Task SetAlwaysOnTopAsync(bool isAlwaysOnTop)
 	{
 		await _kwinClient.SetWindowAlwaysOnTopAsync(_window, isAlwaysOnTop, CancellationToken.None);
@@ -147,11 +152,6 @@ public class KWinWtqWindow(IKWinClient kwinClient, KWinWindow window) : WtqWindo
 	public override async Task SetLocationAsync(Point location)
 	{
 		await _kwinClient.MoveWindowAsync(_window, location, CancellationToken.None);
-	}
-
-	public override async Task SetPinnedAsync(Rectangle rect)
-	{
-		await _kwinClient.PinWindowAsync(_window, rect, CancellationToken.None);
 	}
 
 	public override async Task SetSizeAsync(Size size)

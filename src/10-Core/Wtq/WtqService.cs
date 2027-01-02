@@ -123,7 +123,6 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			return;
 		}
 
-		// Toggling app OFF
 		if (isOpen)
 		{
 			// Toggle OFF
@@ -137,7 +136,6 @@ public sealed class WtqService : WtqBackgroundService, IDisposable
 			// Bring focus back to last non-WTQ app.
 			await PopFocusAsync();
 		}
-		// Toggling app ON
 		else
 		{
 			// Toggle ON

@@ -26,9 +26,6 @@ public abstract class PlatformServiceBase : IPlatformService
 	}
 
 	/// <inheritdoc/>
-	public abstract string PlatformName { get; }
-
-	/// <inheritdoc/>
 	public abstract ICollection<string> DefaultApiUrls { get; }
 
 	/// <summary>
@@ -38,6 +35,9 @@ public abstract class PlatformServiceBase : IPlatformService
 
 	/// <inheritdoc/>
 	public abstract OsColorMode OsColorMode { get; }
+
+	/// <inheritdoc/>
+	public abstract ICollection<string> PathsToWtqConfs { get; }
 
 	/// <inheritdoc/>
 	public virtual string PathToAppDir { get; }
@@ -108,37 +108,8 @@ public abstract class PlatformServiceBase : IPlatformService
 		Path.GetDirectoryName(PathToWtqConf)
 		?? throw new WtqException($"Could not determine directory of path '{PathToWtqConf}'.");
 
-	private string GetExampleWtqJsonc()
-	{
-		var pathToExampleWtqJsonc = Path.Combine(PathToAssetsDir, "wtq.example.jsonc");
-		if (Fs.Inst.FileExists(pathToExampleWtqJsonc))
-		{
-			return Fs.Inst.ReadAllText(pathToExampleWtqJsonc);
-		}
-
-		Log.LogWarning(
-			"Example settings file was not found at expected path '{Path}', returning minimal example file",
-			pathToExampleWtqJsonc
-		);
-
-		return """
-			{
-				// Something went wrong generating an example file, please see the docs and the autocompletion for this file instead.
-				// Also, I'd appreciate it a ton if you could report this issue.
-				"$schema": "wtq.schema.json",
-
-				"Apps": [
-					// Apps go here
-					// {
-					//   "Name": "App1"
-					// }
-				]
-			}
-			""";
-	}
-
 	/// <inheritdoc/>
-	public abstract ICollection<string> PathsToWtqConfs { get; }
+	public abstract string PlatformName { get; }
 
 	/// <inheritdoc/>
 	public abstract string PreferredPathWtqConfig { get; }
@@ -151,7 +122,13 @@ public abstract class PlatformServiceBase : IPlatformService
 	/// <summary>
 	/// Possible names for the settings file. Used for building potential paths.
 	/// </summary>
-	protected virtual ICollection<string> WtqConfNames => ["wtq", ".wtq"];
+	public virtual ICollection<string> WtqConfNames => ["wtq", ".wtq"];
+
+	/// <summary>
+	/// We're creating a logger on the fly, because the platform service is initialized soon enough,
+	/// that the logger may not be ready at first.
+	/// </summary>
+	protected ILogger Log => Utils.Log.For(GetType());
 
 	/// <inheritdoc/>
 	public virtual Process CreateProcess(WtqAppOptions opts)
@@ -200,35 +177,6 @@ public abstract class PlatformServiceBase : IPlatformService
 	}
 
 	/// <inheritdoc/>
-	public string? ResolvePath(string fileName)
-	{
-		// If the file exists without any further steps (maybe it's already absolute,
-		// or the file exists in the working), just resolve and return.
-		if (File.Exists(fileName))
-		{
-			return Path.GetFullPath(fileName);
-		}
-
-		// Fetch the "PATH" environment variable for locations that can contain callable executables
-		var values = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-
-		// Loop through all the paths in "PATH"
-		foreach (var path in values.Split(Path.PathSeparator))
-		{
-			// Combine specified filename with current path segment
-			var fullPath = Path.Combine(path, fileName);
-
-			// See if the file exists here
-			if (File.Exists(fullPath))
-			{
-				return fullPath;
-			}
-		}
-
-		return null;
-	}
-
-	/// <inheritdoc/>
 	public virtual bool IsCallable(string? workingDirectory, string fileName)
 	{
 		// See if the filename is callable with any of the OS-specific extensions (will be
@@ -254,19 +202,6 @@ public abstract class PlatformServiceBase : IPlatformService
 		}
 
 		return false;
-	}
-
-	/// <inheritdoc/>
-	public virtual bool ShouldUsePollingFileWatcherForPath(string path)
-	{
-		Guard.Against.NullOrWhiteSpace(path);
-
-		if (!File.Exists(path))
-		{
-			throw new InvalidOperationException($"No such file at path '{path}'.");
-		}
-
-		return new FileInfo(path).Attributes.HasFlag(FileAttributes.ReparsePoint);
 	}
 
 	/// <inheritdoc/>
@@ -319,9 +254,74 @@ public abstract class PlatformServiceBase : IPlatformService
 		}
 	}
 
-	/// <summary>
-	/// We're creating a logger on the fly, because the platform service is initialized soon enough,
-	/// that the logger may not be ready at first.
-	/// </summary>
-	protected ILogger Log => Wtq.Utils.Log.For(GetType());
+	/// <inheritdoc/>
+	public string? ResolvePath(string fileName)
+	{
+		// If the file exists without any further steps (maybe it's already absolute,
+		// or the file exists in the working), just resolve and return.
+		if (File.Exists(fileName))
+		{
+			return Path.GetFullPath(fileName);
+		}
+
+		// Fetch the "PATH" environment variable for locations that can contain callable executables
+		var values = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+
+		// Loop through all the paths in "PATH"
+		foreach (var path in values.Split(Path.PathSeparator))
+		{
+			// Combine specified filename with current path segment
+			var fullPath = Path.Combine(path, fileName);
+
+			// See if the file exists here
+			if (File.Exists(fullPath))
+			{
+				return fullPath;
+			}
+		}
+
+		return null;
+	}
+
+	/// <inheritdoc/>
+	public virtual bool ShouldUsePollingFileWatcherForPath(string path)
+	{
+		Guard.Against.NullOrWhiteSpace(path);
+
+		if (!File.Exists(path))
+		{
+			throw new InvalidOperationException($"No such file at path '{path}'.");
+		}
+
+		return new FileInfo(path).Attributes.HasFlag(FileAttributes.ReparsePoint);
+	}
+
+	private string GetExampleWtqJsonc()
+	{
+		var pathToExampleWtqJsonc = Path.Combine(PathToAssetsDir, "wtq.example.jsonc");
+		if (Fs.Inst.FileExists(pathToExampleWtqJsonc))
+		{
+			return Fs.Inst.ReadAllText(pathToExampleWtqJsonc);
+		}
+
+		Log.LogWarning(
+			"Example settings file was not found at expected path '{Path}', returning minimal example file",
+			pathToExampleWtqJsonc
+		);
+
+		return """
+			{
+				// Something went wrong generating an example file, please see the docs and the autocompletion for this file instead.
+				// Also, I'd appreciate it a ton if you could report this issue.
+				"$schema": "wtq.schema.json",
+
+				"Apps": [
+					// Apps go here
+					// {
+					//   "Name": "App1"
+					// }
+				]
+			}
+			""";
+	}
 }

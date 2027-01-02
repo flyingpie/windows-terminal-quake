@@ -47,57 +47,6 @@ public sealed class WtqApp : System.IAsyncDisposable
 	}
 
 	/// <summary>
-	/// Whether an active process is being tracked by this app instance.
-	/// </summary>
-	public Task<bool> IsAttachedAsync() => _window?.IsValidAsync() ?? Task.FromResult(false);
-
-	public async Task<bool> IsOnCurrentVirtualDesktopAsync()
-	{
-		return await _window.IsOnCurrentVirtualDesktopAsync();
-	}
-
-	public async Task MoveToCurrentVirtualDesktopAsync()
-	{
-		await _window.MoveToCurrentVirtualDesktopAsync();
-	}
-
-	/// <summary>
-	/// Whether the app is currently toggled onto the screen.<br/>
-	/// An app is considered "open" if it is visible on any screens.
-	/// </summary>
-	public async Task<bool> IsOpenAsync()
-	{
-		if (!await IsAttachedAsync())
-		{
-			return false;
-		}
-
-		var rect = await GetWindowRectAsync();
-		var screens = await _screenInfoProvider.GetScreenRectsAsync();
-
-		// See if the app window is overlapping with any screen, have a little margin so we ignore
-		foreach (var scr in screens)
-		{
-			var area = Rectangle.Intersect(scr, rect);
-			var overlap = area.Area();
-
-			if (overlap > 50f)
-			{
-				_log.LogDebug(
-					"App is on screen {Screen}, with an overlap of {Overlap} ({Area})",
-					scr,
-					overlap,
-					area
-				);
-
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/// <summary>
 	/// The name of the app, as configured in the settings file.<br/>
 	/// Used for logging purposes, and correlating across configuration changes.
 	/// </summary>
@@ -145,6 +94,16 @@ public sealed class WtqApp : System.IAsyncDisposable
 		await CloseAsync(ToggleModifiers.Instant);
 
 		return true;
+	}
+
+	public async Task BringToForegroundAsync()
+	{
+		if (!await IsAttachedAsync())
+		{
+			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
+		}
+
+		await _window.BringToForegroundAsync();
 	}
 
 	/// <summary>
@@ -204,29 +163,6 @@ public sealed class WtqApp : System.IAsyncDisposable
 		return _prevPositions.TryGetValue(screen, out var wnd) ? wnd : null;
 	}
 
-	public async Task<bool> IsWindowAsync(WtqWindow window)
-	{
-		return _window == window;
-	}
-
-	/// <summary>
-	/// Updates the position the window has/should have on the specified screen.
-	/// </summary>
-	public void SetPrevPosition(Rectangle screen, Rectangle window)
-	{
-		if (!screen.Contains(window))
-		{
-			_log.LogWarning(
-				"Attempted to store previous position for screen '{Screen}' and window '{Window}', while screen did not contain window",
-				screen,
-				window
-			);
-			return;
-		}
-
-		_prevPositions[screen] = window;
-	}
-
 	/// <summary>
 	/// Returns the rectangle of the screen that the app is on.<br/>
 	/// Uses the top-left corner of the app window to look for the corresponding screen,
@@ -279,6 +215,72 @@ public sealed class WtqApp : System.IAsyncDisposable
 		return await _window.GetWindowRectAsync();
 	}
 
+	public async Task<bool> HasFocusAsync()
+	{
+		if (!await IsAttachedAsync())
+		{
+			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
+		}
+
+		return await _window.HasFocusAsync();
+	}
+
+	/// <summary>
+	/// Whether an active process is being tracked by this app instance.
+	/// </summary>
+	public Task<bool> IsAttachedAsync() => _window?.IsValidAsync() ?? Task.FromResult(false);
+
+	public async Task<bool> IsOnCurrentVirtualDesktopAsync()
+	{
+		return await _window.IsOnCurrentVirtualDesktopAsync();
+	}
+
+	/// <summary>
+	/// Whether the app is currently toggled onto the screen.<br/>
+	/// An app is considered "open" if it is visible on any screens.
+	/// </summary>
+	public async Task<bool> IsOpenAsync()
+	{
+		if (!await IsAttachedAsync())
+		{
+			return false;
+		}
+
+		var rect = await GetWindowRectAsync();
+		var screens = await _screenInfoProvider.GetScreenRectsAsync();
+
+		// See if the app window is overlapping with any screen, have a little margin so we ignore
+		foreach (var scr in screens)
+		{
+			var area = Rectangle.Intersect(scr, rect);
+			var overlap = area.Area();
+
+			if (overlap > 50f)
+			{
+				_log.LogDebug(
+					"App is on screen {Screen}, with an overlap of {Overlap} ({Area})",
+					scr,
+					overlap,
+					area
+				);
+
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	public async Task<bool> IsWindowAsync(WtqWindow window)
+	{
+		return _window == window;
+	}
+
+	public async Task MoveToCurrentVirtualDesktopAsync()
+	{
+		await _window.MoveToCurrentVirtualDesktopAsync();
+	}
+
 	public async Task MoveWindowAsync(Point location)
 	{
 		if (!await IsAttachedAsync())
@@ -327,26 +329,6 @@ public sealed class WtqApp : System.IAsyncDisposable
 		return true;
 	}
 
-	public async Task BringToForegroundAsync()
-	{
-		if (!await IsAttachedAsync())
-		{
-			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
-		}
-
-		await _window.BringToForegroundAsync();
-	}
-
-	public async Task<bool> HasFocusAsync()
-	{
-		if (!await IsAttachedAsync())
-		{
-			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
-		}
-
-		return await _window.HasFocusAsync();
-	}
-
 	public async Task ResizeWindowAsync(Size size)
 	{
 		if (!await IsAttachedAsync())
@@ -357,6 +339,24 @@ public sealed class WtqApp : System.IAsyncDisposable
 		await _window.SetSizeAsync(size);
 	}
 
+	/// <summary>
+	/// Updates the position the window has/should have on the specified screen.
+	/// </summary>
+	public void SetPrevPosition(Rectangle screen, Rectangle window)
+	{
+		if (!screen.Contains(window))
+		{
+			_log.LogWarning(
+				"Attempted to store previous position for screen '{Screen}' and window '{Window}', while screen did not contain window",
+				screen,
+				window
+			);
+			return;
+		}
+
+		_prevPositions[screen] = window;
+	}
+
 	public async Task SetPinnedAsync(Rectangle rect)
 	{
 		if (!await IsAttachedAsync())
@@ -364,7 +364,7 @@ public sealed class WtqApp : System.IAsyncDisposable
 			throw new InvalidOperationException($"App '{this}' does not have a process attached.");
 		}
 
-		await _window.SetPinnedAsync(rect);
+		await _window.PinAsync(rect);
 	}
 
 	public async Task UnpinAsync()

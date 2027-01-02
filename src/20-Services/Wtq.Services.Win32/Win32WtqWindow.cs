@@ -189,7 +189,7 @@ public sealed class Win32WtqWindow : WtqWindow
 		await SetTaskbarIconVisibleAsync(true);
 	}
 
-	public override Task SetPinnedAsync(Rectangle rect)
+	public override Task PinAsync(Rectangle rect)
 	{
 		_log.LogWarning("Window pinning is not yet supported on Windows");
 

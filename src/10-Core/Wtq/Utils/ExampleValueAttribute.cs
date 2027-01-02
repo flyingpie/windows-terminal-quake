@@ -1,11 +1,6 @@
 namespace Wtq.Utils;
 
-public sealed class ExampleValueAttribute : Attribute
+public sealed class ExampleValueAttribute(object value) : Attribute
 {
-	public object Value { get; }
-
-	public ExampleValueAttribute(object value)
-	{
-		Value = value;
-	}
+	public object Value { get; } = value;
 }

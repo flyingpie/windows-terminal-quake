@@ -101,6 +101,13 @@ public abstract partial class WtqWindow : IEquatable<WtqWindow>, IEqualityCompar
 	public abstract Task MoveToCurrentVirtualDesktopAsync();
 
 	/// <summary>
+	/// Prevents the window from being moved by something other than WTQ (like the user, or the compositor).<br/>
+	/// This is only supported on KWin, and was added to prevent the compositor from pushing windows back onto the screen,
+	/// after WTQ moved them off (which is otherwise a weird thing to do).
+	/// </summary>
+	public abstract Task PinAsync(Rectangle rect);
+
+	/// <summary>
 	/// Keeps the window above other windows, even if it doesn't have focus.
 	/// </summary>
 	public abstract Task SetAlwaysOnTopAsync(bool isAlwaysOnTop);
@@ -109,13 +116,6 @@ public abstract partial class WtqWindow : IEquatable<WtqWindow>, IEqualityCompar
 	/// Moves the window.
 	/// </summary>
 	public abstract Task SetLocationAsync(Point location);
-
-	/// <summary>
-	/// Prevents the window from being moved by something other than WTQ (like the user, or the compositor).<br/>
-	/// This is only supported on KWin, and was added to prevent the compositor from pushing windows back onto the screen,
-	/// after WTQ moved them off (which is otherwise a weird thing to do).
-	/// </summary>
-	public abstract Task SetPinnedAsync(Rectangle rect);
 
 	/// <summary>
 	/// Resizes the window.
